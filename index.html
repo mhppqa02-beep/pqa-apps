@@ -164,7 +164,7 @@
   function showWilL(){ el('loginView').classList.add('hide'); el('appView').classList.add('hide'); el('wilView').classList.remove('hide');
     var u=localStorage.getItem(K_USER)||''; el('wilUser').textContent=u?('Petugas: '+u):''; var c=curWilL(); el('wilBack').style.visibility=c?'visible':'hidden';
     el('wilBtns').innerHTML=['1','2','3'].map(function(n){ return '<button class="wbtn" onclick="setWilL(\''+n+'\')"'+(n===c?' style="background:#e8f5e9"':'')+'>Wilayah '+n+'<small>'+WIL_NM[n]+'</small></button>'; }).join(''); }
-  function setWilL(n){ localStorage.setItem(K_WIL,n); showApps(); }
+  function setWilL(n){ localStorage.setItem(K_WIL,n); try{ history.pushState({v:'apps'},'',location.pathname); }catch(e){} showApps(); }
   function backToLogin(){ if(curWilL()) showApps(); }   // ログアウトはしない（ログアウトは Keluar だけ）
   function togglePw(){ var p=el('lgPass'); if(p.type==='password'){ p.type='text'; el('pwEye').textContent='🙈'; } else { p.type='password'; el('pwEye').textContent='👁'; } }
   function loginErr(m){ var e=el('lgErr'); if(!m){ e.classList.add('hide'); return; } e.textContent=m; e.classList.remove('hide'); }
@@ -194,8 +194,14 @@
   // ログインは 1 日の最初だけ。日付が変わってもオフライン中はそのまま（現場で締め出されないため）
   (function(){ if(/[?&]logout=1/.test(location.search)){ localStorage.removeItem(K_TOKEN); localStorage.removeItem(K_USER);   // アプリの Keluar から来た
       try{ history.replaceState(null,'',location.pathname); }catch(e){} }
-    var t=localStorage.getItem(K_TOKEN), ld=localStorage.getItem(K_LOGIN_DATE);
-    if(t && (ld===today() || !navigator.onLine)) showApps(); else showLogin(); })();
+    routeL(); })();
+  /* 画面の振り分け：ログイン済みならメニュー（または Wilayah 選択）、未ログインならログイン画面 */
+  function loggedInL(){ var t=localStorage.getItem(K_TOKEN), ld=localStorage.getItem(K_LOGIN_DATE); return !!t && (ld===today() || !navigator.onLine); }
+  function routeL(){ if(loggedInL()) showApps(); else showLogin(); }
+  /* ブラウザの「戻る」：保存されていた古い画面（ログイン画面など）を出さず、状態を見直して出し直す */
+  window.addEventListener('pageshow',function(e){ if(e.persisted) routeL(); });
+  window.addEventListener('popstate',function(e){ if(!loggedInL()) return showLogin();
+    if(e.state && e.state.v==='apps' && curWilL()) showApps(); else showWilL(); });
   var tT; function toast(m){ var t=document.getElementById("toast"); t.textContent=m; t.classList.add("show");
     clearTimeout(tT); tT=setTimeout(function(){ t.classList.remove("show"); },2400); }
   if('serviceWorker' in navigator){ window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); }

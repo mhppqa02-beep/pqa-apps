@@ -368,7 +368,7 @@ document.addEventListener('DOMContentLoaded',function(){
   pw.addEventListener('input',function(e){ if(e.target.classList.contains('strip')){ recalc(); saveDraft(); } });
   var tok=localStorage.getItem(K_TOKEN), ld=localStorage.getItem(K_LOGIN_DATE);
   // 同日ならそのまま。日付が変わってもオフライン中はセッション維持（現場で締め出されないため）
-  if(tok && (ld===today() || !navigator.onLine)){ loadMastersCache(); if(curWil()) showPilihan(); else showWil(); if(navigator.onLine) refreshMasters(); }
+  if(tok && (ld===today() || !navigator.onLine)){ loadMastersCache(); if(curWil()){ if(resumeOk()){ showApp(); toast('Melanjutkan isian sebelumnya ✓'); } else showPilihan(); } else showWil(); if(navigator.onLine) refreshMasters(); }
   else { goLauncher(''); }   // ログインはランチャーで（Wilayah もランチャーで選ぶ）
   updateNet();
   window.addEventListener('online',function(){ updateNet(); flushOutbox(); });
@@ -376,6 +376,8 @@ document.addEventListener('DOMContentLoaded',function(){
   setInterval(function(){ if(navigator.onLine && outbox().length) flushOutbox(); },60000);
   document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden') saveDraftNow(); });
   window.addEventListener('pagehide',function(){ saveDraftNow(); });
+  el('appView').addEventListener('input',saveDraft,true); el('appView').addEventListener('change',saveDraft,true);   // どの欄を変えても下書き保存
+  setInterval(function(){ if(!el('appView').classList.contains('hide')) saveDraftNow(); },5000);                    // 念のため 5 秒ごとにも保存
   window.addEventListener('beforeunload',function(e){ if(hasUnsaved()){ e.preventDefault(); e.returnValue=''; return ''; } });
 });
 function hasUnsaved(){ var f=false; try{ var o=JSON.parse(localStorage.getItem(K_DRAFT)||'{}'); f=o&&(o.stand||o.blok||(o.pohon&&o.pohon.length)); }catch(e){} return f||outbox().length>0; }
@@ -722,7 +724,7 @@ function renderPilihan(){
   tb.innerHTML=list.map(function(o,i){
     return '<tr data-i="'+i+'"><td><input type="radio" name="pilrad" class="pilck" data-i="'+i+'"></td>'+
       '<td class="num">'+escP(o.umur)+'</td><td>'+escP(o.unit)+'</td><td>'+escP(o.blok)+'</td>'+
-      '<td>'+escP(o.compt)+'</td><td>'+escP(o.stand)+'</td><td class="num">'+escP(o.luas)+'</td></tr>';
+      '<td>'+escP(o.compt)+'</td><td>'+escP(o.stand)+(hasDraftFor(o.key)?' <b style="color:#e65100">✎ draft</b>':'')+'</td><td class="num">'+escP(o.luas)+'</td></tr>';
   }).join('');
   tb.querySelectorAll('.pilck').forEach(function(c){ c.addEventListener('change',function(){
     tb.querySelectorAll('tr').forEach(function(tr){ tr.classList.remove('sel'); });
@@ -733,6 +735,10 @@ function pickPilihan(){
   var list=pilihanForThisApp(), sel=el('pilTb').querySelector('.pilck:checked');
   if(!sel){ toast('Pilih 1 Stand dulu.'); return; }
   var o=list[+sel.getAttribute('data-i')]; if(!o) return;
+  stashCurrent();                                           // 途中の入力は保管（消さない）
+  var saved=takeStash(o.key||'');
+  localStorage.setItem(K_CURKEY, o.key||'');
+  if(saved){ localStorage.setItem(K_DRAFT,JSON.stringify(saved)); showApp(); toast('Melanjutkan isian Stand '+o.stand+' ✓'); return; }
   clearForm(false);
   setVal('tglAudit',o.tglRO||today()); setVal('umur',o.umur); setVal('wilayah',o.wil||WIL_NM[curWil()]||'Lematang');
   setVal('unit',o.unit); setVal('blok',o.blok); setVal('com',o.compt); setVal('stand',o.stand); setVal('luas',o.luas);
@@ -740,7 +746,27 @@ function pickPilihan(){
   localStorage.setItem(K_CURKEY, o.key||''); saveDraftNow();
   showApp(); toast('Stand '+o.stand+' dimuat ✓');
 }
-function startManual(){ localStorage.removeItem(K_CURKEY); clearForm(false); showApp(); toast('Mode input manual.'); }
+function startManual(){ stashCurrent(); localStorage.removeItem(K_CURKEY);
+  var saved=takeStash('manual'); if(saved){ localStorage.setItem(K_DRAFT,JSON.stringify(saved)); showApp(); toast('Melanjutkan input manual ✓'); return; }
+  clearForm(false); showApp(); toast('Mode input manual.'); }
+
+/*==================== 下書きの保管（Stand ごと）：別の Stand を選んでも、途中の入力は消さない ==================== */
+var K_DRAFTS='pqa_sr_drafts';
+function draftHasData(d){ return !!(d && (d.stand||d.blok||(d.pohon&&d.pohon.length))); }
+function loadDrafts(){ try{ return JSON.parse(localStorage.getItem(K_DRAFTS)||'{}')||{}; }catch(e){ return {}; } }
+function setDrafts(m){ try{ localStorage.setItem(K_DRAFTS,JSON.stringify(m)); }catch(e){ toast('Memori penuh: kirim data dulu.'); } }
+function curDraftKey(){ return localStorage.getItem(K_CURKEY)||'manual'; }
+function currentDraft(){ try{ return JSON.parse(localStorage.getItem(K_DRAFT)||'null'); }catch(e){ return null; } }
+function stashCurrent(){                                   // 今の下書きを保管庫へ（Stand のキーで）
+  if(_saveTimer){ clearTimeout(_saveTimer); saveDraftNow(); }
+  var d=currentDraft(), m=loadDrafts(), k=curDraftKey();
+  if(draftHasData(d)){ d._savedAt=Date.now(); m[k]=d; } else delete m[k];
+  setDrafts(m); }
+function takeStash(k){ var m=loadDrafts(), d=m[k]; if(d){ delete m[k]; setDrafts(m); } return d||null; }
+function resumeOk(){ var d=currentDraft(), w=curWil(); if(!draftHasData(d) || !w) return false;   // 選んでいる Wilayah の下書きだけ再開
+  return wilNum(d.wilayah)===w || new RegExp(WIL_NM[w].split(' ')[0],'i').test(String(d.wilayah||'')); }
+function hasDraftFor(key){ if(!key) return false; if(loadDrafts()[key]) return true;
+  return localStorage.getItem(K_CURKEY)===key && draftHasData(currentDraft()); }
 
 /*==================== Wilayah 選択（ログイン後、一覧の前） ====================*/
 var K_WIL='pqa_sr_wil', WIL_NM={'1':'Suban Jeriji','2':'Bunakat','3':'Lematang'};
@@ -752,7 +778,7 @@ function showWil(){
   el('wilBtns').innerHTML=['1','2','3'].map(function(n){
     return '<button class="wil-btn'+(n===c?' cur':'')+'" onclick="setWil(\''+n+'\')">Wilayah '+n+'<small>'+WIL_NM[n]+(n===c?' · dipilih sekarang':'')+'</small></button>'; }).join('');
 }
-function setWil(n){ if(n!==curWil()) localStorage.removeItem(K_CURKEY); localStorage.setItem(K_WIL,n); showPilihan(); toast('Wilayah '+n+' · '+WIL_NM[n]+' ✓');
+function setWil(n){ if(n!==curWil()){ stashCurrent(); localStorage.removeItem(K_DRAFT); localStorage.removeItem(K_CURKEY); } localStorage.setItem(K_WIL,n); showPilihan(); toast('Wilayah '+n+' · '+WIL_NM[n]+' ✓');
   if(navigator.onLine) refreshMasters(); }   // RO アプリで選んだ最新の Stand を取得
 /* フォームの Wilayah は選んだものに固定（Wilayah ごとに入力を分ける） */
 function lockWilayah(){ var w=curWil(), f=el('wilayah'); if(!w||!f) return;
@@ -789,7 +815,7 @@ function submitForm(){
   var q=outbox(); q.push({payload:d,at:Date.now(),status:'wait'}); setOutbox(q);
   saveLast(d);
   localStorage.removeItem(K_PREFILL);
-  var ck=localStorage.getItem(K_CURKEY); if(ck){ markDone(ck); removePilihanLocalByKey(ck); localStorage.removeItem(K_CURKEY); }
+  var ck=localStorage.getItem(K_CURKEY); takeStash(ck||'manual'); if(ck){ markDone(ck); removePilihanLocalByKey(ck); localStorage.removeItem(K_CURKEY); }
   clearForm(false); renderQueue();
   toast(navigator.onLine?'Tersimpan, mengirim…':'Tersimpan (offline). Terkirim saat online.');
   if(navigator.onLine) flushOutbox();
