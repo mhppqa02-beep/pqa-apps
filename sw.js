@@ -1,7 +1,7 @@
 // sw.js — offline app shell
 // HTML は「ネット優先」（更新がすぐ届く）、オフライン時だけキャッシュを使う。その他は cache-first。
-var CACHE='pqa-sr-v3';
-var SHELL=['./','./index.html','./manifest.json','./Lapangan.html','./icon-192.png'];
+var CACHE='pqa-sr-v4';
+var SHELL=['./','./index.html','./manifest.json','./Lapangan.html','./RS.html','./icon-192.png'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(SHELL); }).then(function(){ return self.skipWaiting(); }));
 });

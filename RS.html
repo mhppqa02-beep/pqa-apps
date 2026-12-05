@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#0d47a1">
+<title>PQA UAV</title>
+<style>
+  :root{--biru:#0d47a1;--biru2:#1565c0;--mud:#e3f2fd;--line:#90caf9;--teks:#10233b;--bg:#f4f7fb;--merah:#c62828;--hijau:#2e7d32;--abu:#607d8b;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,Roboto,"Segoe UI",sans-serif;background:var(--bg);color:var(--teks);font-size:16px}
+  button{cursor:pointer}
+  .hide{display:none!important}
+  header{position:sticky;top:0;z-index:20;background:var(--biru);color:#fff;padding:9px 14px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+  header h1{margin:0;font-size:16px} header .sub{font-size:12px;opacity:.9}
+  .statusbar{display:flex;align-items:center;gap:10px;margin-top:5px;font-size:12px;flex-wrap:wrap}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:5px}.on{background:#69f0ae}.off{background:#ffca28}
+  .pill{background:rgba(255,255,255,.16);padding:3px 9px;border-radius:20px}.pill.warn{background:#f9a825;color:#3a2a00;font-weight:700}
+  .logout{margin-left:auto;background:rgba(255,255,255,.15);border:0;color:#fff;padding:6px 12px;border-radius:8px;font-size:12px}
+  main{max-width:920px;margin:0 auto;padding:12px 12px 120px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  .card h2{margin:0 0 10px;font-size:15px;color:var(--biru);display:flex;align-items:center;gap:8px}
+  label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px;color:#274060}
+  input,select,textarea{width:100%;padding:11px;border:1.5px solid #c5d9ef;border-radius:10px;font-size:16px;background:#fff;color:var(--teks);-webkit-appearance:none}
+  select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8'><path d='M1 1l5 5 5-5' stroke='%231565c0' stroke-width='2' fill='none'/></svg>");background-repeat:no-repeat;background-position:right 10px center;padding-right:26px}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--biru2);box-shadow:0 0 0 3px rgba(21,101,192,.15)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .hint{font-size:12px;color:#5a6b80;margin-top:4px}
+  .btn{border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:700}
+  .btn-main{background:var(--biru);color:#fff}.btn-sec{background:var(--mud);color:var(--biru2);border:1.5px solid var(--line)}
+  .addbtn{background:var(--mud);color:var(--biru2);border:1.5px dashed var(--line);border-radius:10px;padding:11px;width:100%;font-weight:700;font-size:14px;margin-top:8px}
+  .xbtn{background:#fde8e8;color:var(--merah);border:0;border-radius:8px;font-weight:700;padding:6px 10px}
+  .rowbtn{display:flex;gap:8px;align-items:end}
+  /* 青いボタン(現在時刻) */
+  .btnnow{flex:0 0 auto;background:var(--biru);color:#fff;border:0;border-radius:10px;padding:11px 13px;font-weight:700;font-size:13px;white-space:nowrap}
+  .btngps{background:var(--biru);color:#fff;border:0;border-radius:10px;padding:11px 14px;font-weight:700;font-size:13px}
+  .gpsread{font-size:12px;color:#5a6b80;margin-top:6px}
+  .pwwrap{position:relative}.pweye{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:transparent;border:0;font-size:18px;padding:4px 6px;color:#5a6b80}
+  /* home */
+  .wilbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;font-size:15px;color:var(--biru)}
+  .wilchg{border-radius:10px;padding:8px 12px;font-weight:700;font-size:13px}
+  .home-btn{display:block;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:18px 16px;margin-bottom:12px;font-size:18px;font-weight:800;color:var(--biru);box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  .home-btn small{display:block;font-weight:500;font-size:13px;color:#5a6b80;margin-top:3px}
+  .home-btn.dis{opacity:.45;cursor:not-allowed;border-style:dashed}
+  .pil-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table.pil{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
+  table.pil th{background:var(--mud);color:var(--biru);padding:7px 6px;text-align:left;font-size:12px}
+  table.pil td{padding:8px 6px;border-bottom:1px solid #eef3f9}
+  table.pil tr.sel{background:#fff59d}
+  table.pil tbody tr{cursor:pointer}
+  table.pil input[type=radio]{width:22px;height:22px;padding:0;margin:0;-webkit-appearance:radio;appearance:auto;accent-color:var(--biru)}
+  .backbtn{background:transparent;border:0;color:var(--biru);font-weight:700;font-size:14px;padding:6px 0;margin-bottom:4px}
+  /* prep chips */
+  .prep-item{border:1px solid #e3ecf7;border-radius:10px;padding:8px;margin-bottom:8px}
+  .prep-label{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;color:#274060;margin-bottom:6px}
+  .prep-reset{background:#eef3f9;border:0;border-radius:8px;padding:3px 10px;font-size:12px;color:var(--abu);font-weight:700}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chips label{display:inline-flex;align-items:center;margin:0}
+  .chips input{position:absolute;opacity:0;width:0;height:0}
+  .chips span{display:inline-block;padding:8px 12px;border:1.5px solid #c5d9ef;border-radius:20px;font-size:13px;font-weight:700;color:#41608a;background:#fff}
+  .chips input:checked+span{background:var(--biru);color:#fff;border-color:var(--biru)}
+  .othwrap{margin-top:8px}
+  .othlab{font-size:11px;font-weight:700;color:#5a6b80;margin-bottom:3px}
+  .oth-text{width:100%;padding:9px 11px;border:1.5px solid #c5d9ef;border-radius:10px;font-size:15px}
+  /* battery */
+  .batlabel{font-size:12px;font-weight:700;color:#274060;text-align:center;margin:0 0 3px}
+  /* flight card */
+  .flightcard{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;background:#fbfdff}
+  .fhead{font-weight:800;color:var(--biru);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+  .sub2{font-size:11px;color:#5a6b80;font-weight:700;margin:6px 0 2px}
+  /* heights combined table */
+  .htbl{display:grid;grid-template-columns:30px 1fr 1fr 1fr;gap:5px;align-items:center}
+  .htbl input:disabled{background:#eef1f4;color:#aab4bf}
+  .htbl input[readonly]{background:#eef6ee;font-weight:700;color:#2e7d32}
+  .htbl .hh{font-size:12px;font-weight:800;color:var(--biru);text-align:center;padding:2px 0}
+  .htbl .hn{text-align:center;font-weight:700;color:#5a6b80;font-size:13px}
+  .htbl input{padding:9px 4px;text-align:center;font-size:15px}
+  .actions{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 12px;display:flex;gap:10px;max-width:920px;margin:0 auto;box-shadow:0 -2px 10px rgba(0,0,0,.08);z-index:18}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:#263238;color:#fff;padding:11px 18px;border-radius:24px;font-size:14px;z-index:60;opacity:0;transition:opacity .25s;pointer-events:none}.toast.show{opacity:1}
+  .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(160deg,#0d47a1,#1565c0)}
+  .login-card{background:#fff;border-radius:18px;padding:26px 22px;width:100%;max-width:360px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .login-card h1{margin:0 0 2px;font-size:20px;color:var(--biru)}.login-card p{margin:0 0 18px;font-size:13px;color:#5a6b80}
+  .err{background:#fdecea;color:var(--merah);border-radius:10px;padding:10px;font-size:13px;margin-top:12px}
+  .queue-item{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;padding:8px 0;border-bottom:1px solid #eef3f9}
+  .badge{font-size:11px;padding:2px 8px;border-radius:20px;background:#fff3e0;color:#e65100}
+</style>
+</head>
+<body>
+
+<div id="loginView" class="login-wrap">
+  <div class="login-card">
+    <h1>PQA UAV</h1><p>Silakan login untuk masuk.</p>
+    <label>Username</label><input id="lgUser" autocomplete="username" autocapitalize="none">
+    <label>Password</label>
+    <div class="pwwrap"><input id="lgPass" type="password" autocomplete="current-password"><button type="button" class="pweye" id="pwEye" onclick="togglePw()">👁</button></div>
+    <button class="btn btn-main" id="lgBtn" style="width:100%;margin-top:16px" onclick="doLogin()">Masuk</button>
+    <div id="lgErr" class="err hide"></div>
+    <div class="hint" style="margin-top:14px">Butuh internet hanya saat login. Setelah itu bisa dipakai offline.</div>
+  </div>
+</div>
+
+<div id="appView" class="hide">
+  <header>
+    <h1>PQA UAV <span style="opacity:.7;font-size:12px">· v3</span></h1>
+    <div class="sub" id="hdrUser">—</div>
+    <div class="statusbar">
+      <button class="logout" onclick="goBack()" style="margin-left:0">← Kembali</button>
+      <span id="netStat"><span class="dot off"></span>Offline</span>
+      <span class="pill" id="pendPill">0 belum terkirim</span>
+      <button class="logout" onclick="goMenu()" style="margin-left:auto">☰ Menu</button>
+      <button class="logout" onclick="doLogout()" style="margin-left:8px">Keluar</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- PILIH WILAYAH（ログイン後、Home の前） -->
+    <div id="viewWil" class="hide">
+      <div class="card"><h2>📍 Pilih Wilayah</h2><div class="hint">Pilih Wilayah tempat bekerja hari ini. Daftar Stand dan input akan dipisah per Wilayah.</div></div>
+      <div id="wilBtns"></div>
+    </div>
+
+    <!-- HOME -->
+    <div id="viewHome" class="hide">
+      <div class="card wilbar"><span>📍 <b id="curWilLbl">—</b></span><button class="btn-sec wilchg" onclick="showView('wil')">Ganti Wilayah</button></div>
+      <div class="card" id="pilCard">
+        <h2>📋 Daftar Stand (RKM) · Remote Sensing</h2>
+        <div class="pil-wrap"><table class="pil"><thead><tr><th>✔</th><th>Umur</th><th>Unit</th><th>Blok</th><th>Compt</th><th>Stand</th><th>Luas</th></tr></thead>
+          <tbody id="pilTb"><tr><td colspan="7" class="hint">Belum ada data.</td></tr></tbody></table></div>
+        <div class="hint" style="margin-top:8px">Pilih 1 Stand, lalu tekan <b>Akuisisi</b> atau <b>Perbandingan</b> di bawah. Data dasar (Wilayah, Unit, Blok, Stand, Luas, Umur) terisi otomatis. Tanpa pilihan = input manual. Ketuk lagi untuk membatalkan pilihan.</div>
+      </div>
+      <button class="home-btn" onclick="openTally('aku')">Akuisisi<small>Tally sheet acquisition + flight log (offline)</small></button>
+      <button class="home-btn dis" disabled>Validasi<small>Belum tersedia</small></button>
+      <button class="home-btn" onclick="openTally('perb')">Perbandingan<small>Perbandingan tinggi + koordinat</small></button>
+      <div class="card">
+        <h2>✓ Data belum terkirim</h2>
+        <button class="addbtn" style="margin-top:0" onclick="flushOutbox(true)">⬆ Kirim data tertunda</button>
+        <div id="queueList"><div class="hint">Belum ada data tertunda.</div></div>
+      </div>
+    </div>
+
+    <!-- AKUISISI -->
+    <div id="viewAku" class="hide">
+      <button class="backbtn" onclick="showView('home')">← Home</button>
+      <div class="card">
+        <h2>Informasi Dasar</h2>
+        <div class="grid2">
+          <div><label>Wilayah</label><select id="aku_wil" onchange="onWil('aku')"><option value="">—</option></select></div>
+          <div><label>Unit</label><select id="aku_unit" onchange="onUnit('aku')"><option value="">—</option></select></div>
+        </div>
+        <div class="grid2">
+          <div><label>Blok</label><select id="aku_blok"><option value="">—</option></select></div>
+          <div><label>Com / Stand / Wa</label><input id="aku_stand" placeholder="mis. 30B0001"></div>
+        </div>
+        <div class="grid2">
+          <div><label>Luas (Ha)</label><input id="aku_luas" inputmode="decimal" placeholder="mis. 8,46"></div>
+          <div><label>Umur (Bulan)</label><select id="aku_umur"><option value="">—</option></select></div>
+        </div>
+        <div class="grid2">
+          <div><label>Spesies</label><select id="aku_spesies"><option value="">—</option></select></div>
+          <div><label>Jenis Bibit</label><select id="aku_bibit"><option value="">—</option></select></div>
+        </div>
+        <div class="grid2">
+          <div><label>UAV ID</label><select id="aku_uavid"><option value="">—</option></select></div>
+          <div><label>Tanggal Akuisisi</label><input id="aku_tgl" type="date"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Flight Preparation</h2>
+        <div class="hint">Pilih salah satu tiap baris. "Lainnya" bisa diisi teks. Tombol ↺ = reset baris.</div>
+        <div id="prepWrap" style="margin-top:8px"></div>
+      </div>
+
+      <div class="card">
+        <h2>Battery</h2>
+        <div class="sub2">Battery Cycles</div>
+        <div class="grid3">
+          <div><div class="batlabel">Battery 1</div><input id="bcyc1" inputmode="numeric"></div>
+          <div><div class="batlabel">Battery 2</div><input id="bcyc2" inputmode="numeric"></div>
+          <div><div class="batlabel">Battery 3</div><input id="bcyc3" inputmode="numeric"></div>
+        </div>
+        <div class="sub2" style="margin-top:8px">Voltage</div>
+        <div class="grid3">
+          <div><div class="batlabel">Battery 1</div><input id="bvolt1" inputmode="decimal"></div>
+          <div><div class="batlabel">Battery 2</div><input id="bvolt2" inputmode="decimal"></div>
+          <div><div class="batlabel">Battery 3</div><input id="bvolt3" inputmode="decimal"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Flight Log</h2>
+        <div id="flightWrap"></div>
+        <button class="addbtn" onclick="addFlights(5)">+ Tambah 5 baris</button>
+      </div>
+
+      <div class="card">
+        <h2>Strip</h2>
+        <div class="grid2">
+          <div><label>Jumlah Strip</label><input id="aku_jmlstrip" readonly placeholder="otomatis (= jumlah Flight)"></div>
+          <div><label>Total Panjang Strip (m)</label><input id="aku_pjgstrip" readonly placeholder="otomatis (Σ Distance)"></div>
+        </div>
+        <div class="hint">Jumlah Strip = jumlah Flight yang diisi. Total Panjang = Σ Distance (m).</div>
+      </div>
+
+      <div class="card">
+        <h2>Petugas</h2>
+        <label>PQA SV</label><select id="aku_sv"><option value="">—</option></select>
+        <div class="grid3" style="margin-top:6px">
+          <div><label>Pilot</label><select id="aku_pilot"><option value="">—</option></select></div>
+          <div><label>Observer</label><select id="aku_observer"><option value="">—</option></select></div>
+          <div><label>Helper</label><select id="aku_helper"><option value="">—</option></select></div>
+        </div>
+      </div>
+
+      <div class="card"><h2>Keterangan</h2><textarea id="aku_ket" rows="2"></textarea></div>
+    </div>
+
+    <!-- PERBANDINGAN -->
+    <div id="viewPerb" class="hide">
+      <button class="backbtn" onclick="showView('home')">← Home</button>
+      <div class="card">
+        <h2>Informasi Dasar</h2>
+        <label>Jenis Audit / Umur (Bulan)</label><select id="perb_umur" onchange="applyPerbMode()"><option value="">—</option></select>
+        <div class="grid2">
+          <div><label>Wilayah</label><select id="perb_wil" onchange="onWil('perb')"><option value="">—</option></select></div>
+          <div><label>Unit</label><select id="perb_unit" onchange="onUnit('perb')"><option value="">—</option></select></div>
+        </div>
+        <div class="grid2">
+          <div><label>Blok</label><select id="perb_blok"><option value="">—</option></select></div>
+          <div><label>Com / Stand</label><input id="perb_stand"></div>
+        </div>
+        <div class="grid2">
+          <div><label>Luas (Ha)</label><input id="perb_luas" inputmode="decimal"></div>
+          <div><label>Species</label><select id="perb_species"><option value="">—</option></select></div>
+        </div>
+        <div class="grid2">
+          <div><label>No Strip</label><input id="perb_nostrip"></div>
+          <div><label>Tanggal Audit</label><input id="perb_tgl" type="date"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Tinggi Pohon (S.Atas / S.Bawah / Tinggi)</h2>
+        <div class="hint" id="htbl_note">Umur 6/12 bln: isi <b>Tinggi</b> langsung. Umur 24 bln: isi S.Atas &amp; S.Bawah, Tinggi otomatis.</div>
+        <label style="margin-top:6px">Jarak (m)</label>
+        <input id="perb_jarak" list="jarakList" inputmode="decimal" placeholder="10 / 15 atau ketik" oninput="recalcAllTinggi()"><datalist id="jarakList"><option value="10"><option value="15"></datalist>
+        <div class="htbl" id="htbl" style="margin-top:8px"></div>
+      </div>
+
+      <div class="card">
+        <h2>Koordinat (No.1 &amp; No.16)</h2>
+        <div class="hint">UTM (Easting/Northing) sebagai utama, DD di bawah. Tekan GPS untuk ambil lokasi otomatis.</div>
+        <div class="sub2" style="margin-top:6px">Titik awal (No.1)</div>
+        <div class="grid2"><div><label>Easting (X)</label><input id="perb_s_ux" readonly placeholder="—"></div><div><label>Northing (Y)</label><input id="perb_s_uy" readonly placeholder="—"></div></div>
+        <button type="button" class="btngps" style="margin-top:6px" onclick="gpsFill('perb_s')">📍 GPS otomatis</button>
+        <div class="gpsread" id="perb_s_read">—</div>
+        <input type="hidden" id="perb_sx"><input type="hidden" id="perb_sy"><input type="hidden" id="perb_s_e"><input type="hidden" id="perb_s_n"><input type="hidden" id="perb_s_z">
+        <div class="sub2" style="margin-top:10px">Titik akhir (No.16)</div>
+        <div class="grid2"><div><label>Easting (X)</label><input id="perb_e_ux" readonly placeholder="—"></div><div><label>Northing (Y)</label><input id="perb_e_uy" readonly placeholder="—"></div></div>
+        <button type="button" class="btngps" style="margin-top:6px" onclick="gpsFill('perb_e')">📍 GPS otomatis</button>
+        <div class="gpsread" id="perb_e_read">—</div>
+        <input type="hidden" id="perb_ex"><input type="hidden" id="perb_ey"><input type="hidden" id="perb_e_e"><input type="hidden" id="perb_e_n"><input type="hidden" id="perb_e_z">
+      </div>
+
+      <div class="card"><h2>Keterangan</h2><textarea id="perb_ket" rows="2"></textarea></div>
+
+      <div class="card">
+        <h2>Petugas</h2>
+        <label>PQA SV</label><select id="perb_sv"><option value="">—</option></select>
+        <label>Assessor (3)</label>
+        <div class="grid3"><select id="perb_as1"><option value="">—</option></select><select id="perb_as2"><option value="">—</option></select><select id="perb_as3"><option value="">—</option></select></div>
+      </div>
+    </div>
+  </main>
+
+  <div class="actions" id="akuActions">
+    <button class="btn btn-sec" style="flex:0 0 auto" onclick="clearAku(true)">Bersihkan</button>
+    <button class="btn btn-main" style="flex:1" onclick="submitAku()">Simpan &amp; Kirim</button>
+  </div>
+  <div class="actions hide" id="perbActions">
+    <button class="btn btn-sec" style="flex:0 0 auto" onclick="clearPerb(true)">Bersihkan</button>
+    <button class="btn btn-main" style="flex:1" onclick="submitPerb()">Simpan &amp; Kirim</button>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+/* GitHub 版（オフライン対応）。送信先は RS の GAS（Remote Sensing）。ログインと Wilayah は Launcher（PQA Apps）から引き継ぐ */
+var GAS_URL = "https://script.google.com/macros/s/AKfycbxWq_9laf5ccNFV6HFWg7L1F6gyp4YfAkcQXxVIad2eQVk_fc18PPHq9q1uja5sguL0/exec";
+var L_TOKEN='pqa_sr_token', L_LOGIN_DATE='pqa_sr_logindate', L_USER='pqa_sr_user', L_WIL='pqa_sr_wil';   // Launcher のキー
+var SSO_RAW = localStorage.getItem(L_TOKEN)||'';
+var WIL_RAW = localStorage.getItem(L_WIL)||'';
+var K_TOKEN='pqa_uav_token',K_MASTERS='pqa_uav_masters',K_OUTBOX='pqa_uav_outbox1';
+var MASTERS={wilayah:[],byWil:{},wilNama:{},umur:[],species:[],jenisBibit:[],uavId:[]};
+
+var CONN=['1. Aman','2. Minor Accident','3. Major Accident'];
+var WX=['1. Cerah','2. Berawan','3. Mendung','4. Berkabut','5. Hujan/Rintik','6. Berangin'];
+var BAT=['1','2','3','4','5','6'];
+
+/* Flight Preparation（Battery Cycle / Voltage は専用カードに移動） */
+var PREP=[
+ ['statusRTH','Status RTH',['On','Off'],false],
+ ['altitudeRTH','Altitude RTH',['100m','50m'],true],
+ ['flightAltitude','Flight Altitude',['100m','50m'],true],
+ ['gimbalLock','Gimbal Lock',['On','Off'],false],
+ ['gimbalAngel','Gimbal Angel',['80-90°','40-60°'],false],
+ ['bodyCheck','Body Check',['Normal','Damaged'],false],
+ ['flightMode','Flight Mode',['Normal','Cinematic','Sport'],false],
+ ['resolution','Resolution',['FHD','4K'],true],
+ ['subtitle','Subtitle',['On','Off'],false],
+ ['gridlines','Gridlines',['On','Off'],false],
+ ['obstacleAvoidance','Obstacle Avoidance Action',['Brake','Bypass','Off'],false],
+ ['satelliteCount','Satellite Count (Strength)',['>15','15-10','<10'],false],
+ ['safetySignalLoss','Safety Behavior on Signal Loss',['Hover','RTH','Descend'],false]
+];
+
+/* Wilayah → Unit → Block */
+var WBU = {
+  '1':{'UNIT 1 MARTAPURA':['Sungai Tuha','Sungai Langit'],'UNIT 2 MERBAU':['Merbau 1','Merbau 2','Merbau 3'],
+    'UNIT 3 GEMAWANG':['Banding Anyar','Subanjeriji','Toman 1','Toman 2','Toman 3'],
+    'UNIT 4 CABAN':['Caban Utara','Caban Selatan','Sodong Utara','Sodong Timur'],
+    'UNIT 5 SODONG':['Sodong Barat','Sodong Selatan','Niru','Lengi']},
+  '2':{'UNIT 6 LUBUK GUCI':['Lubuk Guci','Baung Selatan'],'UNIT 7 BAUNG UTARA':['Baung Utara','Suban Ulu'],
+    'UNIT 8 TEBING INDAH':['Tebing Indah 1','Tebing Indah 2','Ipuh','Teras'],
+    'UNIT 9 SEMANGUS':['Deras','Cawang','Selibing'],
+    'UNIT 11 SIALANG':['Bukit Kulim','Sialang','Penyembangan','Medak']},
+  '3':{'UNIT 10 KERUH2':['Jene','Panglero','Keruh2'],
+    'UNIT 13 LANTINGAN':['Resam','Lantingan Barat','Lantingan Timur','Serdang Selatan','Serdang Utara'],
+    'UNIT 14 SERAI':['Serai','Ibul','Lagan'],'UNIT 15 KERUH1':['Keruh1','Koneng','Jernih','Subat']}
+};
+function wilNum(w){ return String(w||'').replace(/[^0-9]/g,''); }
+function unitsOf(w){ var m=WBU[wilNum(w)]; return m?Object.keys(m):[]; }
+function blocksOf(w,u){ var m=WBU[wilNum(w)]; if(!m||!u)return []; if(m[u])return m[u];
+  var k=String(u).toUpperCase().replace(/\s+/g,' ').trim(); for(var x in m){ if(x.toUpperCase().replace(/\s+/g,' ').trim()===k) return m[x]; } return []; }
+
+/* DD → UTM (WGS84) */
+function utmLetter(lat){ if(lat<-80||lat>84) return 'Z'; return 'CDEFGHJKLMNPQRSTUVWX'.charAt(Math.floor((lat+80)/8)); }
+function llToUTM(lat,lon){ var a=6378137.0,f=1/298.257223563,e2=f*(2-f),k0=0.9996,rad=Math.PI/180;
+  var zone=Math.floor((lon+180)/6)+1, lon0=((zone-1)*6-180+3)*rad, latR=lat*rad, lonR=lon*rad;
+  var N=a/Math.sqrt(1-e2*Math.sin(latR)*Math.sin(latR)), T=Math.tan(latR)*Math.tan(latR);
+  var ep2=e2/(1-e2), C=ep2*Math.cos(latR)*Math.cos(latR), A=Math.cos(latR)*(lonR-lon0);
+  var M=a*((1-e2/4-3*e2*e2/64-5*e2*e2*e2/256)*latR-(3*e2/8+3*e2*e2/32+45*e2*e2*e2/1024)*Math.sin(2*latR)+(15*e2*e2/256+45*e2*e2*e2/1024)*Math.sin(4*latR)-(35*e2*e2*e2/3072)*Math.sin(6*latR));
+  var E=k0*N*(A+(1-T+C)*A*A*A/6+(5-18*T+T*T+72*C-58*ep2)*Math.pow(A,5)/120)+500000;
+  var Nn=k0*(M+N*Math.tan(latR)*(A*A/2+(5-T+9*C+4*C*C)*Math.pow(A,4)/24+(61-58*T+T*T+600*C-330*ep2)*Math.pow(A,6)/720));
+  if(lat<0) Nn+=10000000;
+  return { e:Math.round(E), n:Math.round(Nn), z:zone+utmLetter(lat) }; }
+
+document.addEventListener('DOMContentLoaded',function(){
+  if('serviceWorker' in navigator && location.hostname.indexOf('script.google')<0){navigator.serviceWorker.register('sw.js').catch(function(){});}
+  renderPrep(); buildHeights(); addFlights(5);
+  el('aku_tgl').value=today(); el('perb_tgl').value=today();
+  // ログインは Launcher で行う（Launcher はオフラインでもログインできる）。Launcher がログイン済みならそのまま入る
+  var lt=localStorage.getItem(L_TOKEN), lld=localStorage.getItem(L_LOGIN_DATE);
+  if(lt && (lld===today() || !navigator.onLine)){ var lv=localStorage.getItem(K_LASTVIEW); loadMastersCache(); showApp(); if(resumeRS(lv)) toast('Melanjutkan isian sebelumnya ✓');
+    if(navigator.onLine && !rsTokenOk()) ssoLogin(true); }    // RS の送信用トークンは裏で取得
+  else { goLauncher(''); }
+  updateNet();
+  window.addEventListener('online',function(){ updateNet(); flushOutbox(); });
+  window.addEventListener('offline',updateNet);
+  setInterval(function(){ if(navigator.onLine) flushOutbox(); },20000);
+  ['viewAku','viewPerb'].forEach(function(id){ var v=el(id);
+    v.addEventListener('input',saveDraftRS,true); v.addEventListener('change',saveDraftRS,true); v.addEventListener('click',saveDraftRS,true); });
+  setInterval(function(){ if(CUR_VIEW==='aku'||CUR_VIEW==='perb') saveDraftNowRS(); },5000);   // 念のため 5 秒ごと（GPS・🕐 ボタンも拾う）
+  document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden') saveDraftNowRS(); });
+  window.addEventListener('pagehide',saveDraftNowRS);
+});
+
+/* ===== login ===== */
+function togglePw(){ var p=el('lgPass'); if(p.type==='password'){p.type='text';el('pwEye').textContent='🙈';}else{p.type='password';el('pwEye').textContent='👁';} }
+function showLogin(){ el('loginView').classList.remove('hide'); el('appView').classList.add('hide'); }
+function showApp(){ el('loginView').classList.add('hide'); el('appView').classList.remove('hide');
+  el('hdrUser').textContent='Petugas: '+(localStorage.getItem(L_USER)||localStorage.getItem(K_USER_RS)||'pqa'); if(/^[123]$/.test(WIL_RAW)){ var mw=(MASTERS.wilayah||[]).filter(function(w){ return wilNum(w)===WIL_RAW; });
+    localStorage.setItem(K_WIL, mw[0]||('Wilayah '+WIL_RAW)); }
+  applyMasters(); showView(curWil()&&/^[123]$/.test(WIL_RAW)?'home':'wil'); renderQueue();   // アプリを開くたびに Wilayah 選択から
+  if(navigator.onLine){ refreshMasters(); flushOutbox(); } }
+function doLogin(){ var u=el('lgUser').value.trim(), pw=el('lgPass').value;
+  if(!u||!pw) return loginErr('Isi username dan password.');
+  if(!navigator.onLine) return loginErr('Login butuh internet.');
+  loginErr(''); var b=el('lgBtn'); b.disabled=true; b.textContent='Memproses…';
+  post({action:'login',username:u,password:pw}).then(function(r){
+    if(r&&r.ok){ localStorage.setItem(K_TOKEN,r.token); localStorage.setItem(K_LOGIN_DATE,today()); localStorage.removeItem(K_WIL); localStorage.setItem(K_USER_RS,u); if(r.masters){ MASTERS=r.masters; localStorage.setItem(K_MASTERS,JSON.stringify(r.masters)); } storePilihanRS(r.pilihan); showApp(); }
+    else loginErr(r&&r.error==='invalid'?'Username / password salah.':'Gagal login.');
+  }).catch(function(){ loginErr('Tidak bisa terhubung ke server.'); }).then(function(){ b.disabled=false; b.textContent='Masuk'; }); }
+function loginErr(m){ var e=el('lgErr'); if(!m){e.classList.add('hide');return;} e.textContent=m; e.classList.remove('hide'); }
+function doLogout(){ if(outbox().length>0 && !confirm('Masih ada data belum terkirim. Tetap keluar?')) return; localStorage.removeItem(K_TOKEN); goLauncher('?logout=1'); }
+/* ランチャー（PQA Apps）へ。Keluar はランチャーのログアウトも行う */
+var LAUNCHER_URL='https://mhppqa02-beep.github.io/pqa-apps/';
+function goLauncher(q){ window.open(LAUNCHER_URL+(q||''),'_top'); }
+function goMenu(){ goLauncher(''); }
+function refreshMasters(){ var tok=localStorage.getItem(K_TOKEN); if(!tok){ ssoLogin(true); return; }
+  post({action:'masters',token:tok}).then(function(r){ if(r&&r.error==='unauthorized'){ ssoLogin(true); return; } if(r&&r.ok&&r.masters){ MASTERS=r.masters; localStorage.setItem(K_MASTERS,JSON.stringify(r.masters)); applyMastersKeep(); } if(r&&r.ok){ storePilihanRS(r.pilihan); renderPilihanRS(); } }).catch(function(){}); }
+function loadMastersCache(){ try{ var m=JSON.parse(localStorage.getItem(K_MASTERS)||'null'); if(m) MASTERS=m; }catch(e){} }
+
+/* ===== Wilayah 選択 ===== */
+var K_WIL='pqa_uav_wil', K_LOGIN_DATE='pqa_uav_login_date', K_USER_RS='pqa_uav_user';
+/* ランチャーのログインで入る（自分のログイン画面を出さない） */
+function ssoLogin(quiet){   // Launcher のトークンで RS の送信用トークンをもらう（画面は切り替えない）
+  var ct=localStorage.getItem(L_TOKEN)||''; if(ct.indexOf('.')<0 || !navigator.onLine) return Promise.resolve(false);
+  return post({action:'sso',ctoken:ct}).then(function(r){
+    if(r&&r.ok){ localStorage.setItem(K_TOKEN,r.token); localStorage.setItem(K_LOGIN_DATE,today()); localStorage.setItem(K_USER_RS,r.nama||'pqa');
+      if(r.masters){ MASTERS=r.masters; localStorage.setItem(K_MASTERS,JSON.stringify(r.masters)); applyMastersKeep(); } storePilihanRS(r.pilihan);
+      if(CUR_VIEW==='home') renderPilihanRS(); flushOutbox(); return true; }
+    if(!quiet) toast('Login RS gagal. Coba Keluar lalu login ulang.'); return false;
+  }).catch(function(){ return false; }); }
+function rsTokenOk(){ var t=localStorage.getItem(K_TOKEN)||''; if(t.indexOf('.')<0) return false;
+  try{ var d=JSON.parse(atob(t.split('.')[0].replace(/-/g,'+').replace(/_/g,'/'))); return !d.exp || Date.now()<d.exp-3600000; }catch(e){ return true; } }
+/* マスター更新時、入力中の欄の値を消さない */
+function applyMastersKeep(){ if(CUR_VIEW==='aku'||CUR_VIEW==='perb'){ var p=CUR_VIEW, d=(p==='aku')?collectAkuDraft():collectPerbDraft(); applyMasters(); if(p==='aku') fillAku(d); else fillPerb(d); } else applyMasters(); }
+function curWil(){ return localStorage.getItem(K_WIL)||''; }
+function allWil(){ return (MASTERS.wilayah&&MASTERS.wilayah.length)?MASTERS.wilayah:['Wilayah 1','Wilayah 2','Wilayah 3']; }
+function wilList(){ var c=curWil(); if(!c) return MASTERS.wilayah||[]; var wn=wilNum(c);
+  var m=(MASTERS.wilayah||[]).filter(function(w){ return wilNum(w)===wn; }); return m.length?m:[c]; }
+function renderWilBtns(){ var c=curWil();
+  el('wilBtns').innerHTML=allWil().map(function(w,i){ return '<button class="home-btn" data-i="'+i+'"'+(w===c?' style="border-color:var(--biru);background:var(--mud)"':'')+'>'+escH(w)+(w===c?'<small>Dipilih sekarang</small>':'')+'</button>'; }).join('');
+  el('wilBtns').querySelectorAll('button').forEach(function(b){ b.addEventListener('click',function(){ setWil(allWil()[+b.getAttribute('data-i')]); }); }); }
+function setWil(w){ saveDraftNowRS(); localStorage.setItem(K_WIL,w); localStorage.removeItem(K_CUR_RS); localStorage.removeItem(K_CUR_PERB); applyMasters(); showView('home'); toast(w+' ✓');
+  if(navigator.onLine) refreshMasters(); }   // RO アプリで選んだ最新の Stand を取得
+
+/* ===== views ===== */
+/* 戻る：入力画面 → Home → ランチャー（Wilayah はランチャーで選ぶ） */
+var CUR_VIEW='';
+function goBack(){ if(CUR_VIEW==='aku'||CUR_VIEW==='perb') showView('home'); else goMenu(); }   // Home・Wilayah 選択 → ランチャー
+function showView(v){ if(v==='home' && !curWil()) v='wil'; if(CUR_VIEW!==v) saveDraftNowRS(); CUR_VIEW=v; try{ localStorage.setItem(K_LASTVIEW,v); }catch(e){}
+  ['Wil','Home','Aku','Perb'].forEach(function(x){ el('view'+x).classList.add('hide'); });
+  el('akuActions').classList.add('hide'); el('perbActions').classList.add('hide');
+  if(v==='wil'){ el('viewWil').classList.remove('hide'); renderWilBtns(); }
+  else if(v==='home'){ el('curWilLbl').textContent=curWil(); el('viewHome').classList.remove('hide'); renderQueue(); renderPilihanRS(); }
+  else if(v==='aku'){ el('viewAku').classList.remove('hide'); el('akuActions').classList.remove('hide'); }
+  else if(v==='perb'){ el('viewPerb').classList.remove('hide'); el('perbActions').classList.remove('hide'); }
+  window.scrollTo(0,0); }
+
+/* ===== masters ===== */
+function fillSel(id,arr,keep){ var s=el(id); if(!s)return; var cur=keep?s.value:''; s.innerHTML='<option value="">—</option>';
+  (arr||[]).forEach(function(v){ var o=document.createElement('option'); o.value=v;o.textContent=v;s.appendChild(o); }); if(cur)s.value=cur; }
+function applyMasters(){
+  ['aku','perb'].forEach(function(pfx){ fillSel(pfx+'_wil',wilList(),true); if(curWil()) el(pfx+'_wil').value=wilList()[0]||''; onWil(pfx,true); });
+  fillSel('aku_umur',MASTERS.umur,true);
+  fillSel('aku_spesies',MASTERS.species,true);
+  fillSel('aku_bibit',MASTERS.jenisBibit,true);
+  fillSel('aku_uavid',MASTERS.uavId,true);
+  fillSel('perb_species',MASTERS.species,true);
+  fillSel('perb_umur',MASTERS.umur,true);
+}
+function onWil(pfx,keep){ var w=el(pfx+'_wil').value, g=(MASTERS.byWil&&MASTERS.byWil[wilNum(w)])||{staff:[],sv:[]};
+  fillSel(pfx+'_unit',unitsOf(w),keep); onUnit(pfx,keep);
+  fillSel(pfx+'_sv',g.sv,keep);
+  if(pfx==='aku'){ fillSel('aku_pilot',g.staff,keep); fillSel('aku_observer',g.staff,keep); fillSel('aku_helper',g.staff,keep); }
+  else { fillSel(pfx+'_as1',g.staff,keep); fillSel(pfx+'_as2',g.staff,keep); fillSel(pfx+'_as3',g.staff,keep); }
+}
+function onUnit(pfx,keep){ fillSel(pfx+'_blok',blocksOf(el(pfx+'_wil').value, el(pfx+'_unit').value),keep); }
+
+/* ===== Flight Preparation ===== */
+function renderPrep(){ var w=el('prepWrap'); w.innerHTML='';
+  PREP.forEach(function(it){ var key=it[0], name=it[1], opts=it[2], oth=it[3];
+    var h='<div class="prep-item" data-key="'+key+'"><div class="prep-label"><span>'+name+'</span><button type="button" class="prep-reset" onclick="resetPrep(\''+key+'\')">↺ reset</button></div><div class="chips">';
+    opts.forEach(function(o){ h+='<label><input type="radio" name="prep_'+key+'" value="'+o+'"><span>'+o+'</span></label>'; });
+    h+='</div>';
+    if(oth){ h+='<div class="othwrap"><div class="othlab">Lainnya</div><input type="text" class="oth-text" placeholder="ketik nilai lain di sini"></div>'; }
+    h+='</div>'; w.insertAdjacentHTML('beforeend',h);
+  }); }
+function resetPrep(key){ document.querySelectorAll('input[name="prep_'+key+'"]').forEach(function(r){ r.checked=false; });
+  var item=document.querySelector('.prep-item[data-key="'+key+'"]'); var ot=item.querySelector('.oth-text'); if(ot) ot.value=''; }
+function collectPrep(){ var o={}; PREP.forEach(function(it){ var key=it[0], oth=it[3];
+  var item=document.querySelector('.prep-item[data-key="'+key+'"]');
+  if(oth){ var ot=item.querySelector('.oth-text'); if(ot && ot.value.trim()){ o[key]=ot.value.trim(); return; } }
+  var chk=document.querySelector('input[name="prep_'+key+'"]:checked'); o[key]=chk?chk.value:''; }); return o; }
+
+/* ===== Battery ===== */
+function collectBattery(){ return { cyc1:el('bcyc1').value, cyc2:el('bcyc2').value, cyc3:el('bcyc3').value,
+  volt1:el('bvolt1').value, volt2:el('bvolt2').value, volt3:el('bvolt3').value }; }
+
+/* ===== Flight Log ===== */
+function optHtml(arr,ph){ var s='<option value="">'+(ph||'—')+'</option>'; arr.forEach(function(v){ s+='<option>'+v+'</option>'; }); return s; }
+function addFlights(n){ var wrap=el('flightWrap'), start=wrap.querySelectorAll('.flightcard').length;
+  for(let i=0;i<n;i++){ let idx=start+i+1; let c=document.createElement('div'); c.className='flightcard';
+    c.innerHTML=
+     '<div class="fhead"><span>Flight '+idx+'</span><button class="xbtn fdel">× hapus</button></div>'+
+     '<label>Record Flight Name</label><input class="fname">'+
+     '<div class="grid2"><div><label>Take Off Time</label><div class="rowbtn"><input class="ftakeoff" type="time" step="1"><button type="button" class="btnnow fnowT">🕐 Sekarang</button></div></div>'+
+       '<div><label>Landing Time</label><div class="rowbtn"><input class="flanding" type="time" step="1"><button type="button" class="btnnow fnowL">🕐 Sekarang</button></div></div></div>'+
+     '<div class="grid2"><div><label>Duration (menit : detik)</label><input class="fdur" readonly placeholder="otomatis"></div><div><label>Distance (m)</label><input class="fdist" inputmode="decimal"></div></div>'+
+     '<div class="sub2">Battery</div><div class="grid3"><div><label>Take Off %</label><input class="fbatTO" inputmode="numeric"></div><div><label>Landing %</label><input class="fbatLD" inputmode="numeric"></div><div><label>ID Battery</label><select class="fidbat">'+optHtml(BAT)+'</select></div></div>'+
+     '<div class="sub2">Koordinat (UTM) — tekan GPS untuk ambil lokasi</div><div class="grid2"><div><label>Easting (X)</label><input class="fux" readonly placeholder="—"></div><div><label>Northing (Y)</label><input class="fuy" readonly placeholder="—"></div></div>'+
+     '<button type="button" class="btngps fgps" style="margin-top:6px">📍 GPS otomatis</button><div class="gpsread fcoordread">—</div>'+
+     '<input type="hidden" class="fx"><input type="hidden" class="fy"><input type="hidden" class="fe"><input type="hidden" class="fn"><input type="hidden" class="fz">'+
+     '<div class="sub2">Connection Remote Drone</div><div class="grid2"><div><label>Mission</label><select class="fconnM">'+optHtml(CONN)+'</select></div><div><label>Landing</label><select class="fconnL">'+optHtml(CONN)+'</select></div></div>'+
+     '<div class="sub2">Weather</div><div class="grid3"><div><label>Take-off</label><select class="fwxT">'+optHtml(WX)+'</select></div><div><label>Mission</label><select class="fwxM">'+optHtml(WX)+'</select></div><div><label>Landing</label><select class="fwxL">'+optHtml(WX)+'</select></div></div>'+
+     '<div class="sub2">UAV Condition</div><div class="grid2"><div><label>Take Off</label><select class="fuavT">'+optHtml(CONN)+'</select></div><div><label>Landing</label><select class="fuavL">'+optHtml(CONN)+'</select></div></div>'+
+     '<label>Remarks</label><input class="fremarks">';
+    wrap.appendChild(c);
+    c.querySelector('.fdel').onclick=function(){ c.remove(); renumberFlights(); refreshStripInfo(); };
+    c.querySelector('.fnowT').onclick=function(){ c.querySelector('.ftakeoff').value=nowHMS(); calcDur(c); refreshStripInfo(); };
+    c.querySelector('.fnowL').onclick=function(){ c.querySelector('.flanding').value=nowHMS(); calcDur(c); refreshStripInfo(); };
+    c.querySelector('.fname').addEventListener('input',function(){ refreshStripInfo(); });
+    c.querySelector('.ftakeoff').addEventListener('input',function(){ calcDur(c); refreshStripInfo(); });
+    c.querySelector('.flanding').addEventListener('input',function(){ calcDur(c); refreshStripInfo(); });
+    c.querySelector('.fdist').addEventListener('input',function(){ refreshStripInfo(); });
+    c.querySelector('.fgps').onclick=function(){ gpsFlight(c); };
+  } refreshStripInfo(); }
+/* Jumlah Strip = 入力済Flight数, Total Panjang = ΣDistance */
+function refreshStripInfo(){ var count=0, sum=0;
+  el('flightWrap').querySelectorAll('.flightcard').forEach(function(c){
+    var g=function(cl){ return c.querySelector('.'+cl).value; };
+    var has=g('fname')||g('ftakeoff')||g('flanding')||g('fdist')||g('fx')||g('fbatTO')||g('fbatLD')||g('fidbat')||g('fremarks');
+    if(has) count++; sum+=numv(g('fdist'));
+  });
+  if(el('aku_jmlstrip')) el('aku_jmlstrip').value = count?String(count):'';
+  if(el('aku_pjgstrip')) el('aku_pjgstrip').value = sum?String(Math.round(sum*100)/100):''; }
+/* Flight1 の座標を全Flightにコピー（同一地点で撮る場合用） */
+function copyCoordToAll(){ var cards=el('flightWrap').querySelectorAll('.flightcard'); if(!cards.length) return;
+  var f=cards[0], x=f.querySelector('.fx').value, y=f.querySelector('.fy').value;
+  if(x===''||y===''){ return toast('Flight 1 belum punya koordinat.'); }
+  cards.forEach(function(c){ c.querySelector('.fx').value=x; c.querySelector('.fy').value=y; recompFlightCoord(c); });
+  toast('Koordinat Flight 1 disalin ke semua ✓'); }
+function renumberFlights(){ el('flightWrap').querySelectorAll('.flightcard').forEach(function(c,i){ c.querySelector('.fhead span').textContent='Flight '+(i+1); }); }
+function calcDur(c){ var to=c.querySelector('.ftakeoff').value, ld=c.querySelector('.flanding').value; c.querySelector('.fdur').value=durStr(to,ld); }
+function recompFlightCoord(c){ var x=c.querySelector('.fx').value, y=c.querySelector('.fy').value;
+  if(x===''||y===''){ c.querySelector('.fux').value='';c.querySelector('.fuy').value=''; c.querySelector('.fcoordread').textContent='—'; c.querySelector('.fe').value='';c.querySelector('.fn').value='';c.querySelector('.fz').value=''; return; }
+  var u=llToUTM(numv(y),numv(x)); c.querySelector('.fe').value=u.e;c.querySelector('.fn').value=u.n;c.querySelector('.fz').value=u.z;
+  c.querySelector('.fux').value=u.e; c.querySelector('.fuy').value=u.n;
+  c.querySelector('.fcoordread').innerHTML='<b>Zona '+u.z+'</b> · DD '+y+', '+x; }
+function gpsFlight(c){ if(!navigator.geolocation) return toast('GPS tidak didukung.'); toast('Mengambil lokasi…');
+  navigator.geolocation.getCurrentPosition(function(p){ var lat=p.coords.latitude.toFixed(6), lon=p.coords.longitude.toFixed(6);
+    c.querySelector('.fx').value=lon; c.querySelector('.fy').value=lat; recompFlightCoord(c); toast('Lokasi terisi ✓'); },
+    function(err){ toast('Gagal: '+(err.code===1?'izin ditolak':'coba di area terbuka')); }, {enableHighAccuracy:true,timeout:10000,maximumAge:0}); }
+function collectFlights(){ var out=[];
+  el('flightWrap').querySelectorAll('.flightcard').forEach(function(c,i){
+    var g=function(cl){ return c.querySelector('.'+cl).value; };
+    var f={ no:i+1, name:g('fname').trim(), takeoff:g('ftakeoff'), landing:g('flanding'), duration:g('fdur'), distance:g('fdist'),
+      batTO:g('fbatTO'), batLD:g('fbatLD'), idBattery:g('fidbat'),
+      coord:{ x:g('fx'), y:g('fy'), e:g('fe'), n:g('fn'), z:g('fz') },
+      connMission:g('fconnM'), connLanding:g('fconnL'), wxTakeoff:g('fwxT'), wxMission:g('fwxM'), wxLanding:g('fwxL'),
+      uavTO:g('fuavT'), uavLD:g('fuavL'), remarks:g('fremarks').trim() };
+    var any=f.name||f.takeoff||f.landing||f.distance||f.batTO||f.batLD||f.idBattery||f.coord.x||f.coord.y||f.connMission||f.connLanding||f.wxTakeoff||f.wxMission||f.wxLanding||f.uavTO||f.uavLD||f.remarks;
+    if(any) out.push(f);
+  }); return out; }
+
+/* ===== Perbandingan heights & coords ===== */
+function buildHeights(){ var g=el('htbl'); g.innerHTML='';
+  g.insertAdjacentHTML('beforeend','<div class="hh">No</div><div class="hh">S.Atas</div><div class="hh">S.Bawah</div><div class="hh">Tinggi</div>');
+  for(var i=1;i<=16;i++){
+    g.insertAdjacentHTML('beforeend',
+      '<div class="hn">'+i+'</div>'+
+      '<input id="sa_'+i+'" inputmode="decimal" oninput="onPerbCell('+i+')">'+
+      '<input id="sb_'+i+'" inputmode="decimal" oninput="onPerbCell('+i+')">'+
+      '<input id="tg_'+i+'" inputmode="decimal">'); }
+  applyPerbMode(); }
+/* 6/12bln = Tinggi直接入力(S.Atas/S.Bawah不可)  24bln = S.Atas-S.BawahをTinggiに自動 */
+function perbMode(){ var n=parseInt(String(el('perb_umur').value).replace(/[^0-9]/g,''),10);
+  if(n===24||n===36) return 'calc'; if(n===2||n===6||n===12) return 'direct'; return 'free'; }
+function onPerbCell(i){ if(perbMode()!=='calc') return;
+  var sa=el('sa_'+i).value, sb=el('sb_'+i).value;
+  if(sa===''&&sb===''){ el('tg_'+i).value=''; return; }
+  var jarak=numv(el('perb_jarak').value);
+  var t=(numv(sa)-numv(sb))/100*jarak+1.5;
+  el('tg_'+i).value = String(Math.round(t*100)/100); }
+function recalcAllTinggi(){ if(perbMode()!=='calc') return; for(var i=1;i<=16;i++) onPerbCell(i); }
+function applyPerbMode(){ var m=perbMode();
+  for(var i=1;i<=16;i++){ var sa=el('sa_'+i), sb=el('sb_'+i), tg=el('tg_'+i); if(!sa) continue;
+    if(m==='direct'){ sa.disabled=true; sb.disabled=true; sa.value=''; sb.value=''; tg.readOnly=false; }
+    else if(m==='calc'){ sa.disabled=false; sb.disabled=false; tg.readOnly=true; onPerbCell(i); }
+    else { sa.disabled=false; sb.disabled=false; tg.readOnly=false; } } }
+function recompCoord(pfx){ var x=el(pfx+'x').value, y=el(pfx+'y').value;
+  if(x===''||y===''){ if(el(pfx+'_ux'))el(pfx+'_ux').value=''; if(el(pfx+'_uy'))el(pfx+'_uy').value=''; el(pfx+'_read').textContent='—'; el(pfx+'_e').value='';el(pfx+'_n').value='';el(pfx+'_z').value=''; return; }
+  var u=llToUTM(numv(y),numv(x)); el(pfx+'_e').value=u.e;el(pfx+'_n').value=u.n;el(pfx+'_z').value=u.z;
+  if(el(pfx+'_ux'))el(pfx+'_ux').value=u.e; if(el(pfx+'_uy'))el(pfx+'_uy').value=u.n;
+  el(pfx+'_read').innerHTML='<b>Zona '+u.z+'</b> · DD '+y+', '+x; }
+function gpsFill(pfx){ if(!navigator.geolocation) return toast('GPS tidak didukung.'); toast('Mengambil lokasi…');
+  navigator.geolocation.getCurrentPosition(function(p){ el(pfx+'x').value=p.coords.longitude.toFixed(6); el(pfx+'y').value=p.coords.latitude.toFixed(6); recompCoord(pfx); toast('Lokasi terisi ✓'); },
+    function(err){ toast('Gagal: '+(err.code===1?'izin ditolak':'coba di area terbuka')); }, {enableHighAccuracy:true,timeout:10000,maximumAge:0}); }
+function coordObj(pfx){ return { x:el(pfx+'x').value, y:el(pfx+'y').value, e:el(pfx+'_e').value, n:el(pfx+'_n').value, z:el(pfx+'_z').value }; }
+
+/* ===== submit ===== */
+function collectAku(){ return { wilayah:el('aku_wil').value, unit:el('aku_unit').value, blok:el('aku_blok').value,
+  stand:el('aku_stand').value.trim(), luas:el('aku_luas').value, umur:el('aku_umur').value,
+  spesies:el('aku_spesies').value, jenisBibit:el('aku_bibit').value, uavId:el('aku_uavid').value, tanggal:el('aku_tgl').value,
+  prep:collectPrep(), battery:collectBattery(), flights:collectFlights(),
+  jumlahStrip:el('aku_jmlstrip').value, totalPanjang:el('aku_pjgstrip').value,
+  keterangan:el('aku_ket').value.trim(),
+  pqaSV:el('aku_sv').value, pilot:el('aku_pilot').value, observer:el('aku_observer').value, helper:el('aku_helper').value }; }
+function submitAku(){ var d=collectAku();
+  if(!d.wilayah||!d.stand) return toast('Isi minimal Wilayah & Stand.');
+  d.clientId='u-'+Date.now()+'-'+Math.floor(Math.random()*1e5);
+  var q=outbox(); q.push({action:'akuisisi',payload:d,at:Date.now(),status:'wait',label:'Akuisisi · '+(d.stand||'?')}); setOutbox(q);
+  delDraft('aku',localStorage.getItem(K_CUR_RS)||'manual'); doneCurRS();
+  CUR_VIEW=''; clearAku(false); renderQueue(); toast(navigator.onLine?'Tersimpan, mengirim…':'Tersimpan (offline).');
+  if(navigator.onLine) flushOutbox(); showView('home'); }
+function collectPerb(){ var sa=[],sb=[],tg=[]; for(var i=1;i<=16;i++){ sa.push(el('sa_'+i).value); sb.push(el('sb_'+i).value); tg.push(el('tg_'+i).value); }
+  return { umur:el('perb_umur').value.trim(), wilayah:el('perb_wil').value, unit:el('perb_unit').value, blok:el('perb_blok').value,
+    stand:el('perb_stand').value.trim(), luas:el('perb_luas').value, species:el('perb_species').value,
+    noStrip:el('perb_nostrip').value.trim(), tanggal:el('perb_tgl').value,
+    sAtas:sa, sBawah:sb, tinggi:tg, jarak:el('perb_jarak').value, start:coordObj('perb_s'), end:coordObj('perb_e'), keterangan:el('perb_ket').value.trim(),
+    pqaSV:el('perb_sv').value, assessors:[el('perb_as1').value,el('perb_as2').value,el('perb_as3').value].filter(function(x){return x;}) }; }
+function submitPerb(){ var d=collectPerb();
+  if(!d.wilayah||!d.stand) return toast('Isi minimal Wilayah & Comp/Stand.');
+  d.clientId='p-'+Date.now()+'-'+Math.floor(Math.random()*1e5);
+  var q=outbox(); q.push({action:'perbandingan',payload:d,at:Date.now(),status:'wait',label:'Perbandingan · '+(d.stand||'?')}); setOutbox(q);
+  delDraft('perb',localStorage.getItem(K_CUR_PERB)||'manual'); localStorage.removeItem(K_CUR_PERB);
+  CUR_VIEW=''; clearPerb(false); renderQueue(); toast(navigator.onLine?'Tersimpan, mengirim…':'Tersimpan (offline).');
+  if(navigator.onLine) flushOutbox(); showView('home'); }
+function clearAku(ask){ if(ask && !confirm('Bersihkan isian Akuisisi?')) return; if(ask) delDraft('aku',localStorage.getItem(K_CUR_RS)||'manual');
+  ['aku_stand','aku_luas','aku_ket','aku_jmlstrip','aku_pjgstrip','bcyc1','bcyc2','bcyc3','bvolt1','bvolt2','bvolt3'].forEach(function(id){ el(id).value=''; });
+  ['aku_unit','aku_blok','aku_umur','aku_spesies','aku_bibit','aku_uavid','aku_sv','aku_pilot','aku_observer','aku_helper'].forEach(function(id){ el(id).value=''; });
+  el('aku_tgl').value=today();
+  PREP.forEach(function(it){ resetPrep(it[0]); }); el('flightWrap').innerHTML=''; addFlights(5); }
+function clearPerb(ask){ if(ask && !confirm('Bersihkan isian Perbandingan?')) return; if(ask) delDraft('perb',localStorage.getItem(K_CUR_PERB)||'manual');
+  ['perb_umur','perb_stand','perb_luas','perb_nostrip','perb_ket'].forEach(function(id){ el(id).value=''; });
+  ['perb_unit','perb_blok','perb_species','perb_sv','perb_as1','perb_as2','perb_as3'].forEach(function(id){ el(id).value=''; });
+  el('perb_tgl').value=today();
+  for(var i=1;i<=16;i++){ el('sa_'+i).value=''; el('sb_'+i).value=''; el('tg_'+i).value=''; }
+  applyPerbMode();
+  ['perb_s','perb_e'].forEach(function(p){ el(p+'x').value='';el(p+'y').value='';el(p+'_e').value='';el(p+'_n').value='';el(p+'_z').value=''; if(el(p+'_ux'))el(p+'_ux').value=''; if(el(p+'_uy'))el(p+'_uy').value=''; el(p+'_read').textContent='—'; }); }
+
+/* ===== outbox ===== */
+function outbox(){ try{ return JSON.parse(localStorage.getItem(K_OUTBOX)||'[]'); }catch(e){ return []; } }
+function setOutbox(a){ localStorage.setItem(K_OUTBOX,JSON.stringify(a)); }
+var flushing=false;
+function flushOutbox(manual){ var q=outbox();
+  if(!navigator.onLine){ if(manual) toast('Masih offline.'); return; }
+  if(!q.length){ if(manual) toast('Tidak ada data tertunda.'); return; }
+  if(flushing) return; var tok=localStorage.getItem(K_TOKEN); if(!tok){ ssoLogin(true).then(function(ok){ if(!ok && manual) toast('Login dulu (Keluar → login).'); }); return; }
+  flushing=true; if(manual) toast('Mengirim…');
+  var pend=q.filter(function(x){return x.status!=='ok';}), chain=Promise.resolve();
+  pend.forEach(function(it){ chain=chain.then(function(){ return post({action:it.action,token:tok,payload:it.payload}).then(function(r){ if(r&&r.ok) it.status='ok'; else if(r&&r.error==='unauthorized') it.status='auth'; }).catch(function(){}); }); });
+  chain.then(function(){ var keep=outbox().map(function(x){ var m=pend.filter(function(p){return p.payload.clientId===x.payload.clientId;})[0]; return m||x; }).filter(function(x){return x.status!=='ok';});
+    setOutbox(keep); renderQueue(); flushing=false;
+    if(pend.some(function(p){return p.status==='auth';})){ localStorage.removeItem(K_TOKEN); ssoLogin(true); } else if(pend.some(function(p){return p.status==='ok';})) toast('Terkirim ✓'); }); }
+function renderQueue(){ var q=outbox(), w=el('queueList'); if(!w) return;
+  el('pendPill').textContent=q.length+' belum terkirim'; el('pendPill').className='pill'+(q.length?' warn':'');
+  if(!q.length){ w.innerHTML='<div class="hint">Belum ada data tertunda.</div>'; return; }
+  w.innerHTML=q.map(function(x){ return '<div class="queue-item"><span>'+(x.label||x.action)+'</span><span class="badge">'+(x.status==='auth'?'login ulang':'menunggu')+'</span></div>'; }).join(''); }
+
+/* ===== RKM Pilihan（RS）: 一覧 → 選択 → 基本情報を自動入力 ===== */
+var K_PIL_RS='pqa_uav_pilihan', K_DONE_RS='pqa_uav_done', K_CUR_RS='pqa_uav_curkey', K_CUR_PERB='pqa_uav_curkey_perb';
+function jget(k,d){ try{ var v=JSON.parse(localStorage.getItem(k)||'null'); return v==null?d:v; }catch(e){ return d; } }
+function jset(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+function storePilihanRS(list){ if(list && typeof list.length==='number'){ var done=jget(K_DONE_RS,{}); jset(K_PIL_RS, list.filter(function(o){ return !done[String(o.key)]; })); } }
+function pilihanRS(){ var done=jget(K_DONE_RS,{}), wn=numA(curWil());
+  return jget(K_PIL_RS,[]).filter(function(o){ return !done[String(o.key)] && (!wn || (numA(o.w)||numA(o.wil))===wn); }); }
+function escH(v){ v=(v==null?'':String(v)); return v.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function renderPilihanRS(){ var tb=el('pilTb'); if(!tb) return; var list=pilihanRS();
+  if(!list.length){ tb.innerHTML='<tr><td colspan="7" class="hint">Belum ada Stand RS dari RKM (atau semua sudah selesai).</td></tr>'; return; }
+  tb.innerHTML=list.map(function(o,i){ return '<tr><td><input type="radio" name="pilrs" class="pilck" data-i="'+i+'"></td><td>'+escH(o.umur)+'</td><td>'+escH(o.unit)+'</td><td>'+escH(o.blok)+'</td><td>'+escH(o.compt)+'</td><td>'+escH(o.stand)+(hasDraftRS(o.key)?' <b style="color:#e65100">✎ draft</b>':'')+'</td><td>'+escH(o.luas)+'</td></tr>'; }).join('');
+  tb.querySelectorAll('tr').forEach(function(tr){ tr.addEventListener('click',function(){ var c=tr.querySelector('.pilck'); if(!c) return;
+    var on=!tr.classList.contains('sel');
+    tb.querySelectorAll('tr').forEach(function(t){ t.classList.remove('sel'); var x=t.querySelector('.pilck'); if(x) x.checked=false; });
+    if(on){ tr.classList.add('sel'); c.checked=true; } }); }); }
+/* 下の Akuisisi / Perbandingan ボタン：Stand を選んでいれば自動入力、なければ手入力 */
+function openTally(p){ var c=el('pilTb')&&el('pilTb').querySelector('.pilck:checked'); if(c) return pickPilihanRS(p);
+  saveDraftNowRS(); localStorage.removeItem(curKeyName(p));                      // 手入力（Stand なし）
+  var d=getDraft(p,'manual'); if(p==='aku') clearAku(false); else clearPerb(false);
+  if(d){ if(p==='aku') fillAku(d); else fillPerb(d); toast('Melanjutkan input manual ✓'); }
+  showView(p); }
+function normA(v){ return String(v==null?'':v).toUpperCase().replace(/[^A-Z0-9]/g,''); }
+function numA(v){ var m=String(v==null?'':v).match(/\d+/); return m?String(parseInt(m[0],10)):''; }
+/* select に「同じもの」を選ぶ。無ければ選択肢を追加して選ぶ */
+function pickOpt(id, val, test){ var s=el(id); if(!s||val===''||val==null) return;
+  for(var i=0;i<s.options.length;i++){ var o=s.options[i]; if(o.value!=='' && test(o.value)){ s.value=o.value; return; } }
+  var n=document.createElement('option'); n.value=val; n.textContent=val; s.appendChild(n); s.value=val; }
+function pickPilihanRS(target){
+  var list=pilihanRS(), c=el('pilTb').querySelector('.pilck:checked');
+  if(!c) return toast('Pilih 1 Stand dulu.');
+  var o=list[+c.getAttribute('data-i')]; if(!o) return;
+  var p=target==='perb'?'perb':'aku';
+  saveDraftNowRS();                                                    // 今の入力は保存（消さない）
+  var saved=getDraft(p,o.key||'');
+  if(p==='aku') clearAku(false); else clearPerb(false);
+  localStorage.setItem(curKeyName(p), o.key||'');
+  if(saved){ if(p==='aku') fillAku(saved); else fillPerb(saved); showView(p); toast('Melanjutkan isian Stand '+(o.compt||'')+(o.stand||'')+' ✓'); return; }
+  var wn=numA(o.w)||numA(o.wil);
+  pickOpt(p+'_wil', 'Wilayah '+wn, function(v){ return numA(v)===wn || (o.wil && normA(v).indexOf(normA(o.wil))>=0); });
+  onWil(p,false);
+  pickOpt(p+'_unit', o.unit, function(v){ return numA(v)===numA(o.unit); });
+  onUnit(p,false);
+  pickOpt(p+'_blok', o.blok, function(v){ return normA(v)===normA(o.blok); });
+  el(p+'_stand').value=String(o.compt||'')+String(o.stand||'');
+  el(p+'_luas').value=o.luas||'';
+  pickOpt(p+'_umur', o.umur, function(v){ return numA(v)===numA(o.umur); });
+  if(p==='perb') applyPerbMode();
+  showView(p); saveDraftNowRS(); toast('Stand '+(o.compt||'')+(o.stand||'')+' dimuat ✓');
+}
+/* Akuisisi を送信したら、その Stand を一覧から外す */
+function doneCurRS(){ var k=localStorage.getItem(K_CUR_RS); if(!k) return; var d=jget(K_DONE_RS,{}); d[k]=1; jset(K_DONE_RS,d); localStorage.removeItem(K_CUR_RS); }
+
+/* ===== 下書き（Akuisisi / Perbandingan × Stand ごと）：リフレッシュ・ログインし直し・別 Stand を選んでも消えない ===== */
+var K_DRAFTS_RS='pqa_uav_drafts', K_LASTVIEW='pqa_uav_lastview', _rsTimer=null;
+function curKeyName(p){ return p==='perb'?K_CUR_PERB:K_CUR_RS; }
+function draftsRS(){ return jget(K_DRAFTS_RS,{})||{}; }
+function getDraft(p,k){ return draftsRS()[p+'|'+(k||'manual')]||null; }
+function delDraft(p,k){ var m=draftsRS(); delete m[p+'|'+(k||'manual')]; jset(K_DRAFTS_RS,m); }
+function hasDraftRS(k){ if(!k) return false; var m=draftsRS(); return !!(m['aku|'+k]||m['perb|'+k]); }
+function saveDraftRS(){ clearTimeout(_rsTimer); _rsTimer=setTimeout(saveDraftNowRS,600); }
+function saveDraftNowRS(){ clearTimeout(_rsTimer); _rsTimer=null; var p=CUR_VIEW; if(p!=='aku'&&p!=='perb') return;
+  var d=(p==='aku')?collectAkuDraft():collectPerbDraft(), has=(p==='aku')?akuHasData(d):perbHasData(d);
+  var m=draftsRS(), k=p+'|'+(localStorage.getItem(curKeyName(p))||'manual');
+  if(has){ d._savedAt=Date.now(); m[k]=d; } else delete m[k];
+  try{ localStorage.setItem(K_DRAFTS_RS,JSON.stringify(m)); }catch(e){ toast('Memori penuh: kirim data dulu.'); } }
+function akuHasData(d){ return !!(d.stand||d.luas||d.unit||d.keterangan||(d.flights&&d.flights.length)||d.battery.cyc1||d.battery.volt1||
+  Object.keys(d.prep||{}).some(function(k){ return d.prep[k]; })); }
+function perbHasData(d){ return !!(d.stand||d.luas||d.unit||d.noStrip||d.keterangan||d.start.x||d.end.x||
+  d.tinggi.some(function(x){return x!=='';})||d.sAtas.some(function(x){return x!=='';})); }
+/* 開き直したとき：最後に入力していた画面と Stand の下書きがあれば、そこへ戻る（同じ Wilayah のときだけ） */
+function resumeRS(p){ if(p!=='aku'&&p!=='perb') return false;
+  var d=getDraft(p,localStorage.getItem(curKeyName(p))||'manual'); if(!d || !curWil()) return false;
+  if(numA(d.wilayah)!==numA(curWil())) return false;
+  if(p==='aku'){ clearAku(false); fillAku(d); } else { clearPerb(false); fillPerb(d); }
+  showView(p); return true; }
+function setSel(id,v){ if(v===''||v==null){ el(id).value=''; return; } pickOpt(id, v, function(x){ return x===String(v); }); }
+function collectAkuDraft(){ var d=collectAku(); d.flightsAll=collectFlightsAll(); return d; }
+function collectFlightsAll(){ var out=[]; el('flightWrap').querySelectorAll('.flightcard').forEach(function(c){ var g=function(cl){ return c.querySelector('.'+cl).value; };
+  out.push({ name:g('fname'), takeoff:g('ftakeoff'), landing:g('flanding'), distance:g('fdist'), batTO:g('fbatTO'), batLD:g('fbatLD'), idBattery:g('fidbat'),
+    x:g('fx'), y:g('fy'), connMission:g('fconnM'), connLanding:g('fconnL'), wxTakeoff:g('fwxT'), wxMission:g('fwxM'), wxLanding:g('fwxL'),
+    uavTO:g('fuavT'), uavLD:g('fuavL'), remarks:g('fremarks') }); }); return out; }
+function fillAku(d){ d=d||{};
+  setSel('aku_wil',d.wilayah); onWil('aku',false); setSel('aku_unit',d.unit); onUnit('aku',false); setSel('aku_blok',d.blok);
+  el('aku_stand').value=d.stand||''; el('aku_luas').value=d.luas||''; setSel('aku_umur',d.umur); setSel('aku_spesies',d.spesies);
+  setSel('aku_bibit',d.jenisBibit); setSel('aku_uavid',d.uavId); el('aku_tgl').value=d.tanggal||today();
+  PREP.forEach(function(it){ var key=it[0], v=(d.prep||{})[key]||''; resetPrep(key); if(!v) return;
+    var r=document.querySelector('input[name="prep_'+key+'"][value="'+String(v).replace(/"/g,'\\"')+'"]');
+    if(r) r.checked=true; else { var ot=document.querySelector('.prep-item[data-key="'+key+'"] .oth-text'); if(ot) ot.value=v; } });
+  var b=d.battery||{}; ['cyc1','cyc2','cyc3'].forEach(function(k,i){ el('bcyc'+(i+1)).value=b[k]||''; }); ['volt1','volt2','volt3'].forEach(function(k,i){ el('bvolt'+(i+1)).value=b[k]||''; });
+  var fs=d.flightsAll||[]; el('flightWrap').innerHTML=''; addFlights(Math.max(5,fs.length));
+  var cards=el('flightWrap').querySelectorAll('.flightcard');
+  fs.forEach(function(f,i){ var c=cards[i]; if(!c) return; var s=function(cl,v){ c.querySelector('.'+cl).value=(v==null?'':v); };
+    s('fname',f.name); s('ftakeoff',f.takeoff); s('flanding',f.landing); s('fdist',f.distance); s('fbatTO',f.batTO); s('fbatLD',f.batLD); s('fidbat',f.idBattery);
+    s('fx',f.x); s('fy',f.y); s('fconnM',f.connMission); s('fconnL',f.connLanding); s('fwxT',f.wxTakeoff); s('fwxM',f.wxMission); s('fwxL',f.wxLanding);
+    s('fuavT',f.uavTO); s('fuavL',f.uavLD); s('fremarks',f.remarks); calcDur(c); recompFlightCoord(c); });
+  refreshStripInfo();
+  setSel('aku_sv',d.pqaSV); setSel('aku_pilot',d.pilot); setSel('aku_observer',d.observer); setSel('aku_helper',d.helper);
+  el('aku_ket').value=d.keterangan||''; }
+function collectPerbDraft(){ var d=collectPerb(); d.asRaw=[el('perb_as1').value,el('perb_as2').value,el('perb_as3').value]; return d; }
+function fillPerb(d){ d=d||{};
+  setSel('perb_umur',d.umur); applyPerbMode();
+  setSel('perb_wil',d.wilayah); onWil('perb',false); setSel('perb_unit',d.unit); onUnit('perb',false); setSel('perb_blok',d.blok);
+  el('perb_stand').value=d.stand||''; el('perb_luas').value=d.luas||''; setSel('perb_species',d.species);
+  el('perb_nostrip').value=d.noStrip||''; el('perb_tgl').value=d.tanggal||today(); el('perb_jarak').value=d.jarak||'';
+  for(var i=1;i<=16;i++){ el('sa_'+i).value=(d.sAtas||[])[i-1]||''; el('sb_'+i).value=(d.sBawah||[])[i-1]||''; el('tg_'+i).value=(d.tinggi||[])[i-1]||''; }
+  if(perbMode()==='calc') recalcAllTinggi();
+  [['perb_s',d.start],['perb_e',d.end]].forEach(function(a){ var c=a[1]||{}; el(a[0]+'x').value=c.x||''; el(a[0]+'y').value=c.y||''; recompCoord(a[0]); });
+  el('perb_ket').value=d.keterangan||''; setSel('perb_sv',d.pqaSV);
+  var as=d.asRaw||d.assessors||[]; setSel('perb_as1',as[0]); setSel('perb_as2',as[1]); setSel('perb_as3',as[2]); }
+
+/* ===== util ===== */
+function updateNet(){ el('netStat').innerHTML=navigator.onLine?'<span class="dot on"></span>Online':'<span class="dot off"></span>Offline'; }
+function post(o){ return fetch(GAS_URL,{method:'POST',body:JSON.stringify(o),redirect:'follow'}).then(function(r){return r.json();}); }
+function el(id){ return document.getElementById(id); }
+function numv(v){ var x=parseFloat(String(v).replace(',','.')); return isFinite(x)?x:0; }
+function nowHM(){ var d=new Date(); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
+function nowHMS(){ var d=new Date(); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2); }
+function today(){ var d=new Date(),m=('0'+(d.getMonth()+1)).slice(-2),day=('0'+d.getDate()).slice(-2); return d.getFullYear()+'-'+m+'-'+day; }
+function secOf(t){ var p=String(t).split(':'); if(p.length<2) return null; var h=parseInt(p[0],10),m=parseInt(p[1],10),s=p.length>2?parseInt(p[2],10):0;
+  if(isNaN(h)||isNaN(m)) return null; return h*3600+m*60+(isNaN(s)?0:s); }
+function durStr(to,ld){ var a=secOf(to), b=secOf(ld); if(a==null||b==null) return ''; var d=b-a; if(d<0) d+=86400;
+  return Math.floor(d/60)+' mnt '+(d%60)+' dtk'; }
+var tT; function toast(m){ var t=el('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(tT); tT=setTimeout(function(){t.classList.remove('show');},2600); }
+</script>
+</body>
+</html>

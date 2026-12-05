@@ -131,7 +131,7 @@
   var LINKS = {
     ro:   "https://script.google.com/macros/s/AKfycbxT2YQna539cFoh_rpt0obwaJffuUypVvKt4wJkmACTAqpHyvxu3SueXpfzzO2FkFAt/exec",
     col:  "https://mhppqa02-beep.github.io/pqa-apps/Lapangan.html",
-    rsol: "https://script.google.com/macros/s/AKfycbxWq_9laf5ccNFV6HFWg7L1F6gyp4YfAkcQXxVIad2eQVk_fc18PPHq9q1uja5sguL0/exec",
+    rsol: "https://mhppqa02-beep.github.io/pqa-apps/RS.html",   // GitHub 版（オフライン対応）。旧 GAS 版は予備として残す
     crh:  "https://script.google.com/macros/s/AKfycbxvs4OLIRrAGfgH2lz4pmJaLvNHY9_tzivDK_vx3QZp5_wqXQqBoJmg0tm14_cwI1emrQ/exec",
     rsrh: "https://script.google.com/macros/s/AKfycbw5Us9diHE9x-a-UDeTD5cbjPPJL8LmbiBZvdJmfNdWFuRwVgh_wji8avdp8OVz98IpfQ/exec"
   };
@@ -139,9 +139,7 @@
     if(url && url.indexOf("PASTE_")!==0 && url.indexOf("http")===0){ a.href=url; a.setAttribute("rel","noopener"); }
     else{ a.classList.add("off"); a.addEventListener("click",function(e){ e.preventDefault(); toast("URL belum diatur"); }); } }
   wire("c_ro",LINKS.ro); wire("c_col",LINKS.col); wire("c_rsol",LINKS.rsol); wire("c_crh",LINKS.crh); wire("c_rsrh",LINKS.rsrh);
-  /* RS Input Lapangan は別システムなので、ログインを URL で引き継ぐ（RS 側で Offline System に確認） */
-  document.getElementById("c_rsol").addEventListener("click",function(){ var t=localStorage.getItem(K_TOKEN), w=localStorage.getItem(K_WIL)||'';
-    this.href=LINKS.rsol+"?w="+w+(t?"&t="+encodeURIComponent(t):""); });
+  /* RS Input Lapangan は同じサイト（GitHub）なので、ログインと Wilayah はこの端末の保存からそのまま引き継ぐ */
   /* RO アプリは選んだ Wilayah の RKM 一覧を直接開く */
   document.getElementById("c_ro").addEventListener("click",function(){ var w=localStorage.getItem(K_WIL)||''; if(w) this.href=LINKS.ro+"?w="+w; });
   /* GAS のアプリ（RO・日報など）は電波が無いと開けないので、オフライン時は止めて知らせる */
