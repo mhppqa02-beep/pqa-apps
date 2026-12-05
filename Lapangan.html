@@ -368,7 +368,8 @@ document.addEventListener('DOMContentLoaded',function(){
   pw.addEventListener('input',function(e){ if(e.target.classList.contains('strip')){ recalc(); saveDraft(); } });
   var tok=localStorage.getItem(K_TOKEN), ld=localStorage.getItem(K_LOGIN_DATE);
   // 同日ならそのまま。日付が変わってもオフライン中はセッション維持（現場で締め出されないため）
-  if(tok && (ld===today() || !navigator.onLine)){ loadMastersCache(); if(curWil()) showPilihan(); else showWil(); if(navigator.onLine) refreshMasters(); }   // Wilayah はランチャーで選んだもの else { goLauncher(''); }   // ログインはランチャーで   // アプリを開くたびに Wilayah 選択から
+  if(tok && (ld===today() || !navigator.onLine)){ loadMastersCache(); if(curWil()) showPilihan(); else showWil(); if(navigator.onLine) refreshMasters(); }
+  else { goLauncher(''); }   // ログインはランチャーで（Wilayah もランチャーで選ぶ）
   updateNet();
   window.addEventListener('online',function(){ updateNet(); flushOutbox(); });
   window.addEventListener('offline',updateNet);

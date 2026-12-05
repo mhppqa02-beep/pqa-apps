@@ -69,7 +69,7 @@
 
 <!-- Wilayah 選択（ログインの後、ランチャーの前） -->
 <div class="wrap hide" id="wilView">
-  <div class="userbar"><button onclick="backToLogin()">&larr; Kembali</button><span id="wilUser"></span></div>
+  <div class="userbar"><button id="wilBack" onclick="backToLogin()">&larr; Kembali</button><span id="wilUser"></span></div>
   <div class="group">PILIH WILAYAH</div>
   <div id="wilBtns"></div>
 </div>
@@ -144,6 +144,9 @@
     this.href=LINKS.rsol+"?w="+w+(t?"&t="+encodeURIComponent(t):""); });
   /* RO アプリは選んだ Wilayah の RKM 一覧を直接開く */
   document.getElementById("c_ro").addEventListener("click",function(){ var w=localStorage.getItem(K_WIL)||''; if(w) this.href=LINKS.ro+"?w="+w; });
+  /* GAS のアプリ（RO・日報など）は電波が無いと開けないので、オフライン時は止めて知らせる */
+  ["c_ro","c_rsol","c_crh","c_rsrh"].forEach(function(id){ document.getElementById(id).addEventListener("click",function(e){
+    if(!navigator.onLine && /script\.google/.test(this.href)){ e.preventDefault(); toast("Butuh internet untuk membuka aplikasi ini."); } }); });
 
   /* ===== ログイン：Conventional Input Lapangan と同じ（Offline System の Users シート） =====
      同じサイトなので、ここでログインすれば Conventional Input Lapangan もログイン済みになる */
@@ -159,24 +162,34 @@
     var u=localStorage.getItem(K_USER)||'', w=curWilL(); el('hdrUser').textContent=(u?('Petugas: '+u+' · '):'')+'Wilayah '+w+' '+WIL_NM[w]; }
   /* Wilayah 選択：ここで選んだ Wilayah を各アプリが使う */
   function showWilL(){ el('loginView').classList.add('hide'); el('appView').classList.add('hide'); el('wilView').classList.remove('hide');
-    var u=localStorage.getItem(K_USER)||''; el('wilUser').textContent=u?('Petugas: '+u):''; var c=curWilL();
+    var u=localStorage.getItem(K_USER)||''; el('wilUser').textContent=u?('Petugas: '+u):''; var c=curWilL(); el('wilBack').style.visibility=c?'visible':'hidden';
     el('wilBtns').innerHTML=['1','2','3'].map(function(n){ return '<button class="wbtn" onclick="setWilL(\''+n+'\')"'+(n===c?' style="background:#e8f5e9"':'')+'>Wilayah '+n+'<small>'+WIL_NM[n]+'</small></button>'; }).join(''); }
   function setWilL(n){ localStorage.setItem(K_WIL,n); showApps(); }
-  function backToLogin(){ localStorage.removeItem(K_TOKEN); localStorage.removeItem(K_USER); showLogin(); }
+  function backToLogin(){ if(curWilL()) showApps(); }   // ログアウトはしない（ログアウトは Keluar だけ）
   function togglePw(){ var p=el('lgPass'); if(p.type==='password'){ p.type='text'; el('pwEye').textContent='🙈'; } else { p.type='password'; el('pwEye').textContent='👁'; } }
   function loginErr(m){ var e=el('lgErr'); if(!m){ e.classList.add('hide'); return; } e.textContent=m; e.classList.remove('hide'); }
   function doLogin(){ var u=el('lgUser').value.trim(), pw=el('lgPass').value;
     if(!u||!pw) return loginErr('Isi username dan password.');
-    if(!navigator.onLine) return loginErr('Login butuh internet.');
+    if(!navigator.onLine) return offlineLogin(u,pw);
     loginErr(''); var b=el('lgBtn'); b.disabled=true; b.textContent='Memproses…';
     fetch(GAS_LOGIN,{method:'POST',body:JSON.stringify({action:'login',username:u,password:pw}),redirect:'follow'}).then(function(r){ return r.json(); }).then(function(r){
-      if(r&&r.ok){ localStorage.setItem(K_TOKEN,r.token); localStorage.setItem(K_USER,r.nama||u); localStorage.setItem(K_LOGIN_DATE,today()); localStorage.removeItem(K_WIL);
+      if(r&&r.ok){ saveOffCred(u,pw,r.token,r.nama||u); localStorage.setItem(K_TOKEN,r.token); localStorage.setItem(K_USER,r.nama||u); localStorage.setItem(K_LOGIN_DATE,today()); localStorage.removeItem(K_WIL);
         if(r.masters) localStorage.setItem(K_MASTERS,JSON.stringify(r.masters));
         if(r.pilihan && typeof r.pilihan.length==='number'){ var done={}; try{ done=JSON.parse(localStorage.getItem(K_DONE)||'{}'); }catch(e){}
           localStorage.setItem(K_PILIHAN,JSON.stringify(r.pilihan.filter(function(o){ return !done[String(o.key)]; }))); }
         el('lgPass').value=''; showApps(); }
       else loginErr(r&&r.error==='invalid'?'Username / password salah.':'Gagal login.');
     }).catch(function(){ loginErr('Tidak bisa terhubung ke server.'); }).then(function(){ b.disabled=false; b.textContent='Masuk'; }); }
+  /* オフラインログイン：オンラインで一度ログインした人は、電波が無くても同じ ID・パスワードで入れる（パスワードそのものは保存しない） */
+  var K_OFFCRED='pqa_off_cred';
+  function sha256hex(s){ return crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)).then(function(b){ return Array.prototype.map.call(new Uint8Array(b),function(x){ return ('0'+x.toString(16)).slice(-2); }).join(''); }); }
+  function saveOffCred(u,pw,tok,nama){ var salt=Math.random().toString(36).slice(2); sha256hex(salt+'|'+u.toLowerCase()+'|'+pw).then(function(h){ localStorage.setItem(K_OFFCRED,JSON.stringify({u:u.toLowerCase(),s:salt,h:h,t:tok,n:nama})); }).catch(function(){}); }
+  function offlineLogin(u,pw){ var c=null; try{ c=JSON.parse(localStorage.getItem(K_OFFCRED)||'null'); }catch(e){}
+    if(!c || c.u!==u.toLowerCase()) return loginErr('Offline: login sekali dulu saat online dengan akun ini.');
+    sha256hex(c.s+'|'+u.toLowerCase()+'|'+pw).then(function(h){
+      if(h!==c.h) return loginErr('Username / password salah.');
+      localStorage.setItem(K_TOKEN,c.t); localStorage.setItem(K_USER,c.n||u); localStorage.setItem(K_LOGIN_DATE,today());
+      el('lgPass').value=''; loginErr(''); showApps(); }).catch(function(){ loginErr('Login offline tidak didukung di browser ini.'); }); }
   function doLogout(){ if(!confirm('Keluar?')) return; localStorage.removeItem(K_TOKEN); localStorage.removeItem(K_USER); showLogin(); }
   // ログインは 1 日の最初だけ。日付が変わってもオフライン中はそのまま（現場で締め出されないため）
   (function(){ if(/[?&]logout=1/.test(location.search)){ localStorage.removeItem(K_TOKEN); localStorage.removeItem(K_USER);   // アプリの Keluar から来た
