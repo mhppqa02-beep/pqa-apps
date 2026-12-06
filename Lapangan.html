@@ -162,7 +162,7 @@
 
 <div id="appView" class="hide">
   <header>
-    <h1>PQA Lapangan <span style="opacity:.7;font-size:12px">· v5.6</span></h1>
+    <h1>PQA Lapangan <span style="opacity:.7;font-size:12px">· v5.7</span></h1>
     <div class="sub" id="hdrUser">—</div>
     <div class="statusbar">
       <button class="logout" style="margin-left:0" onclick="showPilihan()">← Kembali</button>
@@ -756,7 +756,10 @@ function startManual(){ stashCurrent(); localStorage.removeItem(K_CURKEY);
 
 /*==================== 下書きの保管（Stand ごと）：別の Stand を選んでも、途中の入力は消さない ==================== */
 var K_DRAFTS='pqa_sr_drafts';
-function draftHasData(d){ return !!(d && (d.stand||d.blok||(d.pohon&&d.pohon.length))); }
+function draftHasData(d){ if(!d) return false;   // 木の欄は最初から H なので、H だけでは「入力あり」としない
+  if(d.stand||d.blok||d.unit||d.com||d.stripNo||d.luas||d.keterangan) return true;
+  return (d.pohon||[]).some(function(r){ var b1=r.b1||{}, b2=r.b2||{};
+    return String(r.stripLine||'').trim()!=='' || b1.sb||b1.lain||b2.sb||b2.lain || b1.status==='M'||b2.status==='M'; }); }
 function loadDrafts(){ try{ return JSON.parse(localStorage.getItem(K_DRAFTS)||'{}')||{}; }catch(e){ return {}; } }
 function setDrafts(m){ try{ localStorage.setItem(K_DRAFTS,JSON.stringify(m)); }catch(e){ toast('Memori penuh: kirim data dulu.'); } }
 function curDraftKey(){ return localStorage.getItem(K_CURKEY)||'manual'; }
