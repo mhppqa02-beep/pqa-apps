@@ -149,8 +149,8 @@
     <div class="card" style="padding:0;overflow:hidden">
       <div class="pil-wrap">
         <table class="pil-tbl">
-          <thead><tr><th>✔</th><th>Umur</th><th>Unit</th><th>Block</th><th>Compt</th><th>Stand</th><th>Luas</th></tr></thead>
-          <tbody id="pilTb"><tr><td colspan="7" class="empty">Memuat…</td></tr></tbody>
+          <thead><tr><th>✔</th><th>Umur</th><th>Unit</th><th>Block</th><th>Compt</th><th>Stand</th><th>Luas</th><th>Keterangan</th></tr></thead>
+          <tbody id="pilTb"><tr><td colspan="8" class="empty">Memuat…</td></tr></tbody>
         </table>
       </div>
     </div>
@@ -162,7 +162,7 @@
 
 <div id="appView" class="hide">
   <header>
-    <h1>PQA Lapangan <span style="opacity:.7;font-size:12px">· v5.5</span></h1>
+    <h1>PQA Lapangan <span style="opacity:.7;font-size:12px">· v5.6</span></h1>
     <div class="sub" id="hdrUser">—</div>
     <div class="statusbar">
       <button class="logout" style="margin-left:0" onclick="showPilihan()">← Kembali</button>
@@ -702,8 +702,11 @@ function loadPilihanLocal(){ try{ return JSON.parse(localStorage.getItem(K_PILIH
 function loadDone(){ try{ return JSON.parse(localStorage.getItem(K_DONE)||'{}'); }catch(e){ return {}; } }
 function saveDone(d){ try{ localStorage.setItem(K_DONE, JSON.stringify(d||{})); }catch(e){} }
 function markDone(key){ if(!key) return; var d=loadDone(); d[String(key)]=1; saveDone(d); }
-/* サーバー取得リストは、完了キーを除外して保存（再取得で復活させない） */
-function storePilihanFromServer(pilihan){ if(pilihan && typeof pilihan.length==='number'){ var done=loadDone(); savePilihanLocal(pilihan.filter(function(o){ return !done[String(o.key)]; })); } }
+/* サーバー取得リスト：送信済みの判断はサーバーに任せる。端末の「済み」は、まだ送信待ちに残っている分だけ使う */
+function storePilihanFromServer(pilihan){ if(pilihan && typeof pilihan.length==='number'){
+  var pend={}; outbox().forEach(function(x){ if(x && x.pilKey) pend[String(x.pilKey)]=1; });
+  var d=loadDone(), nd={}; Object.keys(d).forEach(function(k){ if(pend[k]) nd[k]=1; }); saveDone(nd);
+  savePilihanLocal(pilihan.filter(function(o){ return !nd[String(o.key)]; })); } }
 function pilihanForThisApp(){ var done=loadDone(), wn=curWil();
   return loadPilihanLocal().filter(function(o){ return (IS_RS_APP?o.isRS:!o.isRS) && !done[String(o.key)] && (!wn || wilNum(o.w)===wn); }); }
 function removePilihanLocalByKey(key){ savePilihanLocal(loadPilihanLocal().filter(function(o){ return String(o.key)!==String(key); })); }
@@ -719,12 +722,13 @@ function showPilihan(){
 }
 function renderPilihan(){
   var list=pilihanForThisApp(), tb=el('pilTb');
-  if(!list.length){ tb.innerHTML='<tr><td colspan="7" class="empty">Tugas hari ini selesai / belum ada data. Tekan "Input manual".</td></tr>'; el('pilOk').disabled=true; return; }
+  if(!list.length){ tb.innerHTML='<tr><td colspan="8" class="empty">Tugas hari ini selesai / belum ada data. Tekan "Input manual".</td></tr>'; el('pilOk').disabled=true; return; }
   el('pilOk').disabled=false;
   tb.innerHTML=list.map(function(o,i){
     return '<tr data-i="'+i+'"><td><input type="radio" name="pilrad" class="pilck" data-i="'+i+'"></td>'+
       '<td class="num">'+escP(o.umur)+'</td><td>'+escP(o.unit)+'</td><td>'+escP(o.blok)+'</td>'+
-      '<td>'+escP(o.compt)+'</td><td>'+escP(o.stand)+(hasDraftFor(o.key)?' <b style="color:#e65100">✎ draft</b>':'')+'</td><td class="num">'+escP(o.luas)+'</td></tr>';
+      '<td>'+escP(o.compt)+'</td><td>'+escP(o.stand)+(hasDraftFor(o.key)?' <b style="color:#e65100">✎ draft</b>':'')+'</td><td class="num">'+escP(o.luas)+'</td>'+
+      '<td'+(/COPPICE/i.test(o.ket||'')?' style="color:#e65100;font-weight:700"':'')+'>'+escP(o.ket)+'</td></tr>';
   }).join('');
   tb.querySelectorAll('.pilck').forEach(function(c){ c.addEventListener('change',function(){
     tb.querySelectorAll('tr').forEach(function(tr){ tr.classList.remove('sel'); });
@@ -812,7 +816,8 @@ function submitForm(){
   if(!d.tglAudit) return toast('Isi Tgl Audit dulu.');
   if(!d.pohon.length) return toast('Isi minimal 1 pohon.');
   d.clientId='c-'+Date.now()+'-'+Math.floor(Math.random()*1e5);
-  var q=outbox(); q.push({payload:d,at:Date.now(),status:'wait'}); setOutbox(q);
+  var ck0=localStorage.getItem(K_CURKEY)||'';
+  var q=outbox(); q.push({payload:d,at:Date.now(),status:'wait',pilKey:ck0}); setOutbox(q);
   saveLast(d);
   localStorage.removeItem(K_PREFILL);
   var ck=localStorage.getItem(K_CURKEY); takeStash(ck||'manual'); if(ck){ markDone(ck); removePilihanLocalByKey(ck); localStorage.removeItem(K_CURKEY); }
