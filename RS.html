@@ -313,9 +313,9 @@
           <div><label>Strip No.</label><input id="pv_strip" inputmode="numeric"></div>
           <div><label>Tanggal Audit</label><input id="pv_tgl" type="date"></div>
         </div>
-        <div class="grid2">
-          <div><label>Waktu Mulai</label><div class="rowbtn"><input id="pv_mulai" type="time" step="1"><button type="button" class="btnnow" onclick="el('pv_mulai').value=nowHMS();saveDraftRS()">🕐 Sekarang</button></div></div>
-          <div><label>Waktu Selesai</label><div class="rowbtn"><input id="pv_selesai" type="time" step="1"><button type="button" class="btnnow" onclick="el('pv_selesai').value=nowHMS();saveDraftRS()">🕐 Sekarang</button></div></div>
+        <div style="display:grid;grid-template-columns:1fr;gap:10px">
+          <div><label>Waktu Mulai</label><div class="rowbtn"><input id="pv_mulai" type="time" step="1" style="flex:1;min-width:0"><button type="button" class="btnnow" onclick="el('pv_mulai').value=nowHMS();saveDraftRS()">🕐 Sekarang</button></div></div>
+          <div><label>Waktu Selesai</label><div class="rowbtn"><input id="pv_selesai" type="time" step="1" style="flex:1;min-width:0"><button type="button" class="btnnow" onclick="el('pv_selesai').value=nowHMS();saveDraftRS()">🕐 Sekarang</button></div></div>
         </div>
       </div>
 
