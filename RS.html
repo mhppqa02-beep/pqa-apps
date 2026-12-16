@@ -313,6 +313,10 @@
           <div><label>Strip No.</label><input id="pv_strip" inputmode="numeric"></div>
           <div><label>Tanggal Audit</label><input id="pv_tgl" type="date"></div>
         </div>
+        <div class="grid2">
+          <div><label>Waktu Mulai</label><div class="rowbtn"><input id="pv_mulai" type="time" step="1"><button type="button" class="btnnow" onclick="el('pv_mulai').value=nowHMS();saveDraftRS()">🕐 Sekarang</button></div></div>
+          <div><label>Waktu Selesai</label><div class="rowbtn"><input id="pv_selesai" type="time" step="1"><button type="button" class="btnnow" onclick="el('pv_selesai').value=nowHMS();saveDraftRS()">🕐 Sekarang</button></div></div>
+        </div>
       </div>
 
       <div class="card">
@@ -938,7 +942,7 @@ function collectPUG(){ var arr=[];
   return arr; }
 function collectPv(){ return { wilayah:el('pv_wil').value, unit:el('pv_unit').value, blok:el('pv_blok').value,
   compt:el('pv_compt').value.trim(), stand:el('pv_stand').value.trim(), luas:el('pv_luas').value, umur:el('pv_umur').value,
-  stripNo:el('pv_strip').value.trim(), tanggal:el('pv_tgl').value,
+  stripNo:el('pv_strip').value.trim(), tanggal:el('pv_tgl').value, waktuMulai:el('pv_mulai').value, waktuSelesai:el('pv_selesai').value,
   puv:collectPUV(), pug:collectPUG(), keterangan:el('pv_ket').value.trim(),
   pqaSV:el('pv_sv').value, assessors:[el('pv_as1').value,el('pv_as2').value,el('pv_as3').value].filter(function(x){return x;}) }; }
 function collectPvDraft(){ var d=collectPv(); d.asRaw=[el('pv_as1').value,el('pv_as2').value,el('pv_as3').value]; return d; }
@@ -947,7 +951,7 @@ function pvHasData(d){ return !!(d.stand||d.luas||d.unit||d.stripNo||d.keteranga
 function fillPv(d){ d=d||{};
   setSel('pv_wil',d.wilayah); onWil('pv',false); setSel('pv_unit',d.unit); onUnit('pv',false); setSel('pv_blok',d.blok);
   el('pv_compt').value=d.compt||''; el('pv_stand').value=d.stand||''; el('pv_luas').value=d.luas||''; setSel('pv_umur',d.umur);
-  el('pv_strip').value=d.stripNo||''; el('pv_tgl').value=d.tanggal||today();
+  el('pv_strip').value=d.stripNo||''; el('pv_tgl').value=d.tanggal||today(); el('pv_mulai').value=d.waktuMulai||''; el('pv_selesai').value=d.waktuSelesai||'';
   var v=d.puv||{}; el('puvPanjang').value=v.panjangStrip||''; calcJarak(); el('puvJarakUkur').value=v.jarakUkur||'';
   el('puvRows').innerHTML=''; var tr=v.trees||[], byNo={}, mx=0; tr.forEach(function(t){ byNo[t.no]=t; if(t.no>mx) mx=t.no; });
   for(var i=1;i<=Math.max(5,mx);i++) addPuvRow(byNo[i]);
@@ -955,7 +959,7 @@ function fillPv(d){ d=d||{};
   el('pv_ket').value=d.keterangan||''; setSel('pv_sv',d.pqaSV);
   var as=d.asRaw||d.assessors||[]; setSel('pv_as1',as[0]); setSel('pv_as2',as[1]); setSel('pv_as3',as[2]); }
 function clearPv(ask){ if(ask && !confirm('Bersihkan isian PUV · PUG?')) return; if(ask) delDraft('pv',localStorage.getItem(K_CUR_PV)||'manual');
-  ['pv_compt','pv_stand','pv_luas','pv_strip','pv_ket','puvPanjang','puvJarakUkur'].forEach(function(id){ el(id).value=''; });
+  ['pv_compt','pv_stand','pv_luas','pv_strip','pv_ket','puvPanjang','puvJarakUkur','pv_mulai','pv_selesai'].forEach(function(id){ el(id).value=''; });
   ['pv_unit','pv_blok','pv_umur','pv_sv','pv_as1','pv_as2','pv_as3'].forEach(function(id){ el(id).value=''; });
   el('pv_tgl').value=today(); calcJarak();
   el('puvRows').innerHTML=''; for(var i=0;i<5;i++) addPuvRow();
